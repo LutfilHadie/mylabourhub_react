@@ -1,0 +1,509 @@
+/* ===== GLOBAL RESET (IKUT INDEX) ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+/* =====  HEADER  ===== */
+    header {background: #0b3557;color: white;padding: 15px 40px;display: flex;justify-content: space-between;align-items: center;position: relative;z-index: 1000;}
+    .logo {display: flex;align-items: center;gap: 12px;}
+    .logo img { height: 50px;}
+    .header-right-content {display: flex;flex-direction: column;align-items: flex-end;gap: 15px;}
+    .top-tools {display: flex;align-items: center;gap: 20px;}
+    .language-selector { font-size: 12px; }
+    .language-selector a {color: white; text-decoration: none; font-weight: bold; }
+    .search-container { position: relative; }
+    .search-container input {background-color: white !important;color: #333 !important;padding: 6px 15px;padding-right: 35px;border-radius: 20px;border: none;font-size: 13px;width: 180px;}
+    .search-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #666; }
+    
+/* =====  Log-in button  ===== */
+    .login-btn {background-color: white !important; color: #0b3557 !important; padding: 6px 15px;border-radius: 20px;text-decoration: none;font-size: 12px;font-weight: bold;display: inline-block;border: 1px solid white;transition: all 0.3s ease;}
+    .login-btn:hover {background-color: transparent !important;color: white !important;}
+    nav {display: flex; gap: 20px; align-items: center;}
+    nav a {color: white; text-decoration: none; font-size: 14px; font-weight: 500; }
+    nav a:hover { text-decoration: underline;}
+  
+ /* DROPDOWN */
+    .dropdown {position: relative;display: inline-block;}
+    .dropdown-content {display: none;position: absolute;background-color: #ffffff;min-width: 200px;box-shadow: 0px 8px 16px rgba(0,0,0,0.15);z-index: 2000;top: 100%;right: 0;border-radius: 4px;overflow: hidden;border: 1px solid #eee;}
+    .dropdown-content a {color: #0b3557 !important;padding: 12px 16px;display: block;font-size: 13px;text-align: left;text-transform: none !important;border-bottom: 1px solid #f1f1f1;transition: 0.3s ease;}
+    .dropdown-content a:hover {background-color: #f4f7f6 !important;padding-left: 22px;color: #0b3557 !important;}
+    .dropdown:hover .dropdown-content {display: block; }
+    .dropdown-divider { height: 1px; background-color: #eee;}
+    .toggle-btn {border: none; font-size: 20px; padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-right: 10px;}
+    .main-dashboard { display: flex; flex: 1; width: 100%; margin-top: 0;}
+    .sidebar-left { width: 280px; background-color: #0b3557;}   .sub-menu-static li:hover { background: #1a4a70; color: white; padding-left: 45px; }
+
+        /* ===== BANNER ===== */
+        .mengenai-banner {
+            width: 100%;
+            height: 90px;
+            background-image: url('/images/banner indikator.png');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .mengenai-banner h1 {
+            color: #333;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        .breadcrumb-separator {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 0;
+            height: 1em;
+            position: relative;
+            top: -1px;       /* Tolak sedikit ke atas supaya selari dengan teks */
+            font-size: 18px;  /* Saiz yang sama dengan Visualisasi */
+            color: #333;      /* Warna yang sama dengan teks utama breadcrumb */
+            margin: 0 10px;   /* Memberi ruang kiri dan kanan simbol */
+        }
+
+        /* ===== KANDUNGAN UTAMA ===== */
+        main {
+            flex: 1;
+            background-image: url('/images/gradient background.png'); 
+            background-size: cover;
+            background-attachment: fixed;
+            background-color: #f9f9f9;
+        }
+        .mengenai-section {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 0 40px 60px 40px;
+        }
+        .content-wrapper {
+            display: flex; 
+            gap: 50px;
+            align-items: flex-start;
+            width: 100%;
+            position: relative;
+        }
+
+        /* SIDE MENU — TABLE OF CONTENTS (ILO-STYLE) */
+        .side-menu {
+            flex: 0 0 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            position: sticky;
+            top: 24px;
+            z-index: 10;
+            background: #ffffff;
+            border: 1px solid #e9edf2;
+            border-radius: 10px;
+            padding: 8px;
+            box-shadow: 0 6px 18px rgba(11,53,87,0.05);
+        }
+        .toc-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            padding: 10px 14px 8px;
+        }
+        .menu-btn {
+            background-color: transparent;
+            border: none;
+            border-left: 2px solid transparent;
+            border-radius: 0 6px 6px 0;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #4a5568;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-transform: none;
+            position: relative;
+            line-height: 1.4;
+        }
+        .menu-btn:hover {color: #0b3557;background-color: #f4f7fb;}
+        .menu-btn.active { background-color: #eef3f9; color: #0b3557; font-weight: 700; border-left: 2px solid #0b3557; }
+        .menu-btn.active::after {
+            content: none !important;
+        }
+
+        /* MAIN CONTENT AREA */
+    .main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 0px;
+        background: transparent; /* Biar nampak clean menyatu dengan background */
+        min-height: 100vh;
+        box-sizing: border-box;
+    }
+
+    /* Pastikan container senarai juga mengembang */
+    #media-list-container {
+        flex-grow: 1; 
+        min-height: 400px; /* Jaminan ruang putih tetap luas walaupun kosong */
+    }
+
+    /* ===== REKA BENTUK KHUSUS UNTUK SETIAP SECTION ===== */
+
+        /* Base style untuk semua tab-content */
+        /* ===== PENGASINGAN DESIGN UNKUK SETIAP SEKSYEN (PURE CSS) ===== */
+
+    /* Base Layout - Kekal rapat & kemas */
+    /* ===== PENGASINGAN DESIGN UNTUK SETIAP SEKSYEN (ALTERNATING GALAXY) ===== */
+
+    /* Base Layout - Kekal rapat, kemas & bersih */
+    .tab-content {
+        display: block;
+        padding: 22px 26px;
+        margin-bottom: 20px;
+        scroll-margin-top: 40px;
+        position: relative;
+        background: #ffffff;
+        box-shadow: 0 4px 15px rgba(11, 53, 87, 0.02);
+        transition: all 0.3s ease;
+    }
+
+    /* --- GAYA A: KOTAK ACCENT SISI (Gaya Asal Pengenalan) --- */
+    .style-accent-left {
+        border-left: 5px solid #0b3557; /* Garisan tebal di kiri */
+        border-radius: 0 8px 8px 0;
+    }
+
+    /* --- GAYA B: KOTAK ACCENT ATAS & ASIMETRIK (Gaya Asal Fungsi) --- */
+    .style-accent-top {
+        border: 1px solid #e2e8f0;
+        border-top: 5px solid #ffcc00; /* Penegas warna kuning/biru di atas */
+        border-radius: 4px 24px 4px 4px; /* Bucu atas kanan melengkung premium */
+    }
+
+    /* Kita variasikan sedikit warna border atas untuk gilir-gilir yang seterusnya */
+    .style-accent-top.accent-blue {
+        border-top-color: #0b3557;
+    }
+
+    /* Ruang extra di bawah sekali supaya user boleh scroll sampai section terakhir */
+    .tab-content:last-child {
+        margin-bottom: 80px;
+    }
+
+        /* TAJUK SECTION - Magazine style dengan garis bawah nipis */
+        .tab-content h2 {
+            font-size: 22px;
+            color: #0b3557;
+            margin-bottom: 6px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .tab-content h2::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 22px;
+            background-color: #ffcc00;
+            border-radius: 2px;
+        }
+        .section-rule {
+            width: 50px;
+            height: 3px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin: 0 0 16px 14px;
+        }
+
+        /* Row tajuk + badge kiraan agensi */
+        .section-heading-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .agency-count-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #eef3f9;
+            color: #0b3557;
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid #dbe6f0;
+        }
+        .agency-count-number {
+            font-size: 14px;
+            font-weight: 800;
+            color: #0b3557;
+        }
+
+        .tab-content p {
+            margin-bottom: 14px;
+            text-align: justify;
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        /* LIST STYLE — bulatan nombor */
+        .custom-list { margin-left: 0; margin-top: 10px; list-style: none; counter-reset: item-counter; }
+        .custom-list li {
+            counter-increment: item-counter;
+            margin-bottom: 9px;
+            color: #555;
+            line-height: 1.6;
+            padding-left: 32px;
+            font-size: 14px;
+            position: relative;
+        }
+        .custom-list li::before {
+            content: counter(item-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 22px;
+            height: 22px;
+            background: #0b3557;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .custom-list li strong { color: #0b3557; }
+
+        /* ===== CARD GRID (Objektif / Fungsi / Komponen) ===== */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .info-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .info-card {
+            background: #fff;
+            border: 1px solid #e9edf2;
+            border-radius: 8px;
+            padding: 14px 16px;
+            transition: all 0.25s ease;
+        }
+        .info-card:hover {
+            border-color: #0b3557;
+            box-shadow: 0 8px 18px rgba(11,53,87,0.08);
+            transform: translateY(-2px);
+        }
+        .info-card-bar {
+            width: 24px;
+            height: 3px;
+            background: #ffcc00;
+            border-radius: 2px;
+            margin-bottom: 10px;
+        }
+        .info-card h3 {
+            font-size: 14px;
+            color: #0b3557;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+        .info-card p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.55;
+            text-align: left;
+            margin-bottom: 0;
+        }
+
+        /* ===== CHECKLIST GRID (Manfaat) ===== */
+        .check-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px 20px;
+            margin-top: 12px;
+            margin-bottom: 14px;
+        }
+        .check-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.55;
+        }
+        .check-item .check-mark {
+            flex-shrink: 0;
+            width: 19px;
+            height: 19px;
+            background: #0b3557;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            margin-top: 1px;
+        }
+
+        /* Scroll-reveal */
+        .tab-content { opacity: 0; transform: translateY(16px); }
+        .tab-content.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        @media (max-width: 900px) {
+            .info-grid, .info-grid.cols-3, .check-grid { grid-template-columns: 1fr; }
+        }
+
+        /* GRID AGENSI (RESPONSIVE) */
+        .agency-grid {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important;
+            gap: 22px 15px;
+            margin-top: 30px;
+            width: 100%;
+        }
+        .agency-item {
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: 0.3s;
+        }
+        .agency-item:hover { transform: translateY(-5px); }
+        .agency-logo-circle {
+            width: 90px;
+            height: 90px;
+            background-color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #e2e8f0;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+            padding: 0;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .agency-item:hover .agency-logo-circle {
+            border-color: #0b3557;
+            box-shadow: 0 8px 18px rgba(11,53,87,0.15);
+        }
+        .agency-logo-circle img { max-width: 100%;     
+            width: 100%;         
+            height: 100%;        
+            object-fit: cover;   
+            object-position: center;}
+        .agency-item span { font-size: 11px; font-weight: bold; color: #0b3557; line-height: 1.2; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+/* FOOTER */
+    .footer-section {background-color: #092940;color: white;padding: 20px 40px;}
+    .footer-top {display: flex;justify-content: space-between;border-bottom: 1px solid rgba(255,255,255,0.1);padding-bottom: 15px;}
+    .social-icons {display: flex;gap: 8px;margin-top: 10px;justify-content: flex-end; /* Skrin besar: Icons ke kanan */}
+    .social-box {width: 38px;height: 38px;border: 1px solid rgba(255,255,255,0.4);border-radius: 50%;color: white;display: flex;align-items: center;justify-content: center;text-decoration: none;transition: all 0.3s ease;background: rgba(255,255,255,0.08);}
+    .social-box:hover {background: rgba(255,255,255,0.25);border-color: white;transform: translateY(-3px);}
+    .footer-bottom {text-align: center;font-size: 11px;padding-top: 15px;}
+    .footer-links a {color: white;text-decoration: none;margin: 0 8px;}
+    .contact-info h4 {color: #ffcc00;margin-bottom: 8px;}
+    .stats-social-wrapper {text-align: right; }
+    .copyright-text { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .footer-links a:hover { text-decoration: underline; color: #ffcc00; }
+   
+    
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+        /* ... header & nav sedia ada ... */
+
+        .info-grid, .info-grid.cols-3, .check-grid { grid-template-columns: 1fr; }
+
+        .content-wrapper { flex-direction: column; gap: 20px; }
+        .side-menu { flex: none; width: 100%; position: relative; }
+
+        /* Secara default, sembunyikan SEMUA butang menu di mobile */
+        .menu-btn { 
+            display: none !important; 
+            width: 100%; 
+            margin: 0;
+        }
+
+    /* Hanya butang AKTIF yang akan dipaparkan sebagai bar utama */
+    .menu-btn.active {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #0b3557;
+        color: white;
+    }
+
+    .menu-btn.active::after {
+        content: '☰'; 
+        font-size: 18px;
+    }
+
+    /* Tunjukkan semua butang HANYA bila side-menu ada class 'open' */
+    .side-menu.open .menu-btn {
+        display: block !important;
+    }
+}
+  @media (max-width: 768px) {
+    /* Header  */
+    header { flex-direction: column; padding: 15px; gap: 15px; }
+    .logo {justify-content: center; width: 100%;}
+    .header-right-content {align-items: center;width: 100%;gap: 15px;}
+    .top-tools {flex-wrap: wrap;justify-content: center;gap: 10px;}
+    nav {flex-wrap: wrap;justify-content: center;gap: 20px;border-top: 1px solid rgba(255,255,255,0.1);padding-top: 15px;width: 100%;}
+
+  /* Footer Responsif */
+    .footer-top {flex-direction: column;text-align: center;align-items: center;gap: 20px;}
+    .stats-social-wrapper {text-align: center;}
+    .social-icons {justify-content: center;}
+    .footer-links {line-height: 2;}
+
+    /* KHAS UNTUK SIDE MENU SAHAJA */
+    .content-wrapper { flex-direction: column; gap: 20px; }
+    .side-menu { flex: none; width: 100%; position: relative; }
+
+    /* Sembunyikan semua butang kecuali yang aktif */
+    .menu-btn { 
+        display: none !important; 
+        width: 100%; 
+        margin-bottom: 0; 
+        border: 1px solid #ddd; 
+    }
+    
+    .menu-btn.active {
+            display: flex !important;
+            justify-content: space-between; /* Tolak tulisan ke kiri, ikon ke kanan */
+            align-items: center;
+            background-color: #0b3557;
+            color: white;
+            padding: 12px 20px; /* Lebarkan sedikit padding untuk nampak selesa */
+        }
+
+    /* Kotak Putih untuk Ikon Burger */
+    .menu-btn.active::after {content: '☰'; color:#0b3557; font-size: 22px;  font-weight: bold;background: none;width: auto; height: auto;margin-left: 15px; cursor: pointer;}
+    .side-menu.open .menu-btn { display: block !important; }
+    .side-menu.open .menu-btn:not(.active) {background-color: #f9f9f9;color: #333;padding: 15px 20px;}
+}

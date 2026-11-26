@@ -1,0 +1,269 @@
+/* ===== GLOBAL RESET (IKUT INDEX) ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+/* =====  HEADER  ===== */
+    header {background: #0b3557;color: white;padding: 15px 40px;display: flex;justify-content: space-between;align-items: center;position: relative;z-index: 1000;}
+    .logo {display: flex;align-items: center;gap: 12px;}
+    .logo img { height: 50px;}
+    .header-right-content {display: flex;flex-direction: column;align-items: flex-end;gap: 15px;}
+    .top-tools {display: flex;align-items: center;gap: 20px;}
+    .language-selector { font-size: 12px; }
+    .language-selector a {color: white; text-decoration: none; font-weight: bold; }
+    .search-container { position: relative; }
+    .search-container input {background-color: white !important;color: #333 !important;padding: 6px 15px;padding-right: 35px;border-radius: 20px;border: none;font-size: 13px;width: 180px;}
+    .search-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #666; }
+    .lang-active { color: #ffcc00 !important; font-weight: bold !important; text-decoration: none !important; }
+  
+/* =====  Log-in button  ===== */
+    .login-btn {background-color: white !important; color: #0b3557 !important; padding: 6px 15px;border-radius: 20px;text-decoration: none;font-size: 12px;font-weight: bold;display: inline-block;border: 1px solid white;transition: all 0.3s ease;}
+    .login-btn:hover {background-color: transparent !important;color: white !important;}
+    nav {display: flex; gap: 20px; align-items: center;}
+    nav a {color: white; text-decoration: none; font-size: 14px; font-weight: 500; }
+    nav a:hover { text-decoration: underline;}
+
+/* DROPDOWN */ 
+    .dropdown {position: relative;display: inline-block;}
+    .dropdown-content {display: none;position: absolute;background-color: #ffffff;min-width: 200px;box-shadow: 0px 8px 16px rgba(0,0,0,0.15);z-index: 2000;top: 100%;right: 0;border-radius: 4px;overflow: hidden;border: 1px solid #eee;}
+    .dropdown-content a {color: #0b3557 !important;padding: 12px 16px;display: block;font-size: 13px;text-align: left;text-transform: none !important;border-bottom: 1px solid #f1f1f1;transition: 0.3s ease;}
+    .dropdown-content a:hover {background-color: #f4f7f6 !important;padding-left: 22px;color: #0b3557 !important;}
+    .dropdown:hover .dropdown-content {display: block; }
+    .dropdown-divider { height: 1px; background-color: #eee;}
+      
+/* ===== BANNER ===== */
+    .vis-banner { width: 100%;height: 90px;background-image: url('/images/banner indikator.png');background-size: cover;background-position: center;display: flex;justify-content: center;align-items: center;margin-bottom: 30px;}
+    .vis-banner h1 {color:black;font-size: 18px;font-weight: bold;display: flex;align-items: center; }
+
+/* ===== MAIN CONTENT  ===== */
+ main {
+    flex: 1;
+    background-image: url('/images/gradient\ background.png');
+    background-size: cover;
+    background-attachment: fixed;
+    padding: 40px 10px;
+}
+
+.container-wrapper {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;        /* Ini membolehkan kad turun ke bawah secara automatik */
+    justify-content: center; /* Ini memastikan kad sentiasa di tengah */
+    gap: 30px 20px;
+}
+.breadcrumb {
+    /* Pastikan gambar banner dipanggil dengan betul */
+    background-image: url('/images/banner indikator.png'); 
+    background-size: cover;
+    background-position: center;
+    
+    /* Ini untuk munculkan semula banner */
+    width: 100%;
+    min-height: 90px; 
+    
+    /* Ini untuk center kan simbol > */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    
+    /* Gaya tulisan */
+    color: #333;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 18px;
+}
+
+.breadcrumb-separator {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    position: relative;
+    top: -1px; /* Adjust sikit ke atas supaya center dengan huruf besar */
+    font-size: 18px; /* Besarkan sikit simbol supaya nampak jelas */
+}
+
+
+/* CARD STYLE (BESAR & KEMAS) */
+.card {
+    background: #0b3557;
+    width: 160px; 
+    height: 200px;
+    border-radius: 12px;
+    overflow: hidden;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    padding: 5px; 
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.card:hover { 
+    transform: translateY(-8px); 
+    box-shadow: 0 12px 20px rgba(0,0,0,0.3); 
+}
+    
+ .card-image {
+    width: 100%;
+    height: 110px; 
+    object-fit: cover;
+    border-radius: 8px;
+}
+.card-content {
+    padding: 8px 4px;
+    text-align: center;
+    color: #ffffff;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; 
+    align-items: center;
+}
+.card-content h3 { 
+    font-size: 11px; 
+    font-weight: bold; 
+    line-height: 1.2; 
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.card-content p { 
+    font-size: 9px; 
+    color: #ffcc00; 
+    margin-top: 4px;
+}
+
+ /* FOOTER */
+    .footer-section {background-color: #092940;color: white;padding: 20px 40px;}
+    .footer-top {display: flex;justify-content: space-between;border-bottom: 1px solid rgba(255,255,255,0.1);padding-bottom: 15px;}
+    .social-icons {display: flex;gap: 8px;margin-top: 10px;justify-content: flex-end; /* Skrin besar: Icons ke kanan */}
+    .social-box {width: 38px;height: 38px;border: 1px solid rgba(255,255,255,0.4);border-radius: 50%;color: white;display: flex;align-items: center;justify-content: center;text-decoration: none;transition: all 0.3s ease;background: rgba(255,255,255,0.08);}
+    .social-box:hover {background: rgba(255,255,255,0.25);border-color: white;transform: translateY(-3px);}
+    .footer-bottom {text-align: center;font-size: 11px;padding-top: 15px;}
+    .footer-links a {color: white;text-decoration: none;margin: 0 8px;}
+    .contact-info h4 {color: #ffcc00;margin-bottom: 8px;}
+    .stats-social-wrapper {text-align: right; }
+    .copyright-text { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .footer-links a:hover { text-decoration: underline; color: #ffcc00; }
+ 
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+    .content-wrapper { flex-direction: column; gap: 20px; }
+    .side-menu { flex: none; width: 100%; position: relative; }
+    .menu-btn { display: none !important; width: 100%; margin: 0;}
+    .menu-btn.active {display: flex !important;justify-content: space-between;align-items: center;background-color: #0b3557;color: white;}
+    .menu-btn.active::after {content: '☰'; font-size: 18px;}
+    .side-menu.open .menu-btn {display: block !important;}
+ 
+    /* Header  */
+    header { flex-direction: column; padding: 15px; gap: 15px; }
+    .logo {justify-content: center; width: 100%;}
+    .header-right-content {align-items: center;width: 100%;gap: 15px;}
+    .top-tools {flex-wrap: wrap;justify-content: center;gap: 10px;}
+    nav {flex-wrap: wrap;justify-content: center;gap: 20px;border-top: 1px solid rgba(255,255,255,0.1);padding-top: 15px;width: 100%;}
+
+  /* KEKALKAN SAIZ TULISAN ASAL (11px) */
+  .card-content h3 {
+    font-size: 11px !important; /* Paksa kekal kecil */
+    font-weight: bold;
+  }
+
+  /* Susun kad 2 sebaris di mobile tapi kekal tengah */
+  .row-4, .row-3 {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+  }
+
+  .card {
+    width: 140px; /* Kecilkan sikit kotak supaya muat 2 sebaris di phone */
+    flex: 0 0 140px;
+    height: 170px;
+  }
+
+  /* Footer Responsif (Kekal Tengah di Mobile) */
+  .footer-top {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .stats-social-wrapper {
+    text-align: center;
+  }
+
+  .social-icons {
+    justify-content: center;
+  }
+
+  .footer-links {
+    line-height: 2;
+  }
+}
+
+/* Untuk skrin sangat kecil */
+@media (max-width: 360px) {
+  .card {
+    width: 130px;
+    flex: 0 0 130px;
+  }
+}
+.row-4, .row-3 {
+        /* Di mobile, kita benarkan ia susun mengikut ruang yang ada */
+        grid-template-columns: repeat(2, 160px); 
+        gap: 15px;
+    }
+
+  .vis-banner h1 {
+    color: #333;
+    /* Teks akan laras sendiri: lebih kurang 20px di desktop, 16px di mobile */
+    font-size: clamp(16px, 2.5vw, 20px); 
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+/* ===== RESPONSIVE LOGIC ===== */
+
+/* Skrin Tablet & Phone Sederhana (Jadi 2 atau 3 sebaris) */
+@media (max-width: 800px) {
+    .container-wrapper {
+        gap: 15px;
+        padding: 0 15px;
+    }
+    .card {
+        width: 150px; /* Saiz sesuai untuk tablet */
+    }
+}
+
+/* Skrin Telefon (Paksa 2 sebaris - ikut rujukan image_b6b4d9) */
+@media (max-width: 480px) {
+    .container-wrapper {
+        gap: 10px;
+    }
+    .card {
+        /* Guna calc untuk bahagi 2 tolak gap */
+        width: calc(50% - 10px); 
+        min-width: 140px;
+        height: 180px;
+    }
+}
+
+/* Skrin Sangat Kecil (Paksa 1 baris - ikut rujukan image_b46e27) */
+@media (max-width: 340px) {
+    .card {
+        width: 90%; 
+        height: 190px;
+    }
+}

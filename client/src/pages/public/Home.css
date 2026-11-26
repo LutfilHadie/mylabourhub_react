@@ -1,0 +1,997 @@
+/* ===== 1. GLOBAL RESET (SAMA SEMUA PAGE) ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+  body {background: #ffffff;display: flex;flex-direction: column;min-height: 100vh;}
+
+/* =====  HEADER  ===== */
+    header {background: #0b3557;color: white;padding: 15px 40px;display: flex;justify-content: space-between;align-items: center;position: relative;z-index: 1000;}
+    .logo {display: flex;align-items: center;gap: 12px;}
+    .logo img { height: 50px;}
+    .header-right-content {display: flex;flex-direction: column;align-items: flex-end;gap: 15px;}
+    .top-tools {display: flex;align-items: center;gap: 20px;}
+    .language-selector { font-size: 12px; }
+    .language-selector a {color: white; text-decoration: none; font-weight: bold; }
+    .search-container { position: relative; }
+    .search-container input {background-color: white !important;color: #333 !important;padding: 6px 15px;padding-right: 35px;border-radius: 20px;border: none;font-size: 13px;width: 180px;}
+    .search-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #666; }
+ 
+    /* Log-in button */
+    .login-btn {background-color: white !important; color: #0b3557 !important; padding: 6px 15px;border-radius: 20px;text-decoration: none;font-size: 12px;font-weight: bold;display: inline-block;border: 1px solid white;transition: all 0.3s ease;}
+    .login-btn:hover {background-color: transparent !important;color: white !important;}
+    nav {display: flex; gap: 20px; align-items: center;}
+    nav a {color: white; text-decoration: none; font-size: 14px; font-weight: 500; }
+    nav a:hover { text-decoration: underline;}
+/* DROPDOWN */
+    .dropdown {position: relative;display: inline-block;}
+    .dropdown-content {display: none;position: absolute;background-color: #ffffff;min-width: 200px;box-shadow: 0px 8px 16px rgba(0,0,0,0.15);z-index: 2000;top: 100%;right: 0;border-radius: 4px;overflow: hidden;border: 1px solid #eee;}
+    .dropdown-content a {color: #0b3557 !important;padding: 12px 16px;display: block;font-size: 13px;text-align: left;text-transform: none !important;border-bottom: 1px solid #f1f1f1;transition: 0.3s ease;}
+    .dropdown-content a:hover {background-color: #f4f7f6 !important;padding-left: 22px;color: #0b3557 !important;}
+    .dropdown:hover .dropdown-content {display: block; }
+    .dropdown-divider { height: 1px; background-color: #eee;}
+    .toggle-btn {border: none; font-size: 20px; padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-right: 10px;}
+    .main-dashboard { display: flex; flex: 1; width: 100%; margin-top: 0;}
+    .sidebar-left { width: 280px; background-color: #0b3557;}   .sub-menu-static li:hover { background: #1a4a70; color: white; padding-left: 45px; }
+
+/* ===== HERO BANNER (RESPONSIVE) ===== */
+.hero {background-image: url('/images/banner indikator.png'); background-size: cover;background-position: center;padding: 60px 20px;text-align: center;}
+.indicators {display: flex;justify-content: space-around;gap: 15px;margin-top: 30px; flex-wrap: wrap;}
+.indicators-container {position: relative;max-width: 1200px;margin: 20px auto;overflow: hidden; padding: 0 40px;}
+.indicators-track {display: flex;transition: transform 0.5s ease-in-out;gap: 15px;}
+.indicator-card h3 {font-size: 11px;min-height: 32px; display: flex;align-items: center;justify-content: center;margin-bottom: 10px;}
+.indicator-card .value {font-size: 22px; font-weight: bold;}
+.indicator-card .date-label {font-size: 10px;opacity: 0.8;margin-top: 5px;}
+.nav-btn {position: absolute;top: 50%;transform: translateY(-50%);z-index: 100; background: rgba(11, 53, 87, 0.8); color: white;border: none;width: 40px;height: 40px;border-radius: 50%;cursor: pointer;font-size: 20px;display: flex;align-items: center;justify-content: center;transition: all 0.3s ease;}
+.nav-btn:hover {background: #0b3557;transform: translateY(-50%) scale(1.1);}
+.prev-btn { left: 0; }
+.next-btn { right: 0; }
+.card p {color: #444;font-size: 14px;font-weight: 600;line-height: 1.2;}
+.carousel-dots {display: flex;justify-content: center;gap: 10px;margin-top: 20px;padding-bottom: 10px;}
+.dot {width: 12px;height: 12px;background-color: #d1d1d1;border-radius: 50%;cursor: pointer;transition: all 0.3s ease;}
+.dot.active {background-color: #0b3557; /* Biru DOSM */width: 30px; /* Bentuk pill/lonjong */border-radius: 6px;}
+.dot:hover {background-color: #888;}
+
+@keyframes pulse-move {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+    100% { transform: translateY(0); }
+}
+/* Memastikan arrow boleh bergerak */
+[id^="trend-icon-"] {
+    display: inline-block;
+    animation: pulse-move 1.5s infinite ease-in-out;
+}
+/* 3. KOTAK KECIL TREND (PILL) */
+.trend-wrapper {
+    margin-top: 10px;
+    background: rgba(11, 53, 87, 0.05);
+    padding: 5px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+/* ===== 8. CAROUSEL HEBAHAN CSS (DIBETULKAN ALIGNMENT & WIDTH) ===== */
+.news-container-wrapper {
+    max-width: 1300px;         /* Disamakan tepat dengan .about-container */
+    width: 95%;                /* Disamakan tepat dengan .about-container */
+    margin: 0 auto;
+    padding: 40px 0;           /* Tukar padding tepi jadi 0 supaya bucu bertemu bucu */
+}
+
+.announcement-banner {
+    position: relative;
+    padding: 0;                /* Buang padding 60px asal supaya gambar boleh stretch penuh */
+}
+
+.banner-viewport {
+    position: relative;        /* Tambah ini */
+    overflow: hidden;          /* Ini akan potong bucu gambar yang tajam keluar */
+    border-radius: 30px;       
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+}
+
+.announcement-track {
+    display: flex;
+    transition: transform 0.6s ease-in-out;
+    width: 100%;
+}
+
+.announcement-track img {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100%;
+    /* Tukar dari tegar 380px kepada auto supaya tinggi ikut nisbah asal poster */
+    height: auto !important; 
+    /* Menggunakan contain supaya keseluruhan imej dipaparkan tanpa sebarang potongan */
+    object-fit: contain !important; 
+    display: block;
+    flex-shrink: 0;           /* Menghalang imej daripada mengecil rapat */
+}
+
+/* Letakkan butang navigasi (arrow) di atas gambar secara absolute supaya tak makan ruang tepi */
+.nav-btn-banner {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(11, 53, 87, 0.8); /* Tambah sedikit transparency */
+    color: white;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.nav-btn-banner:hover {
+    background: #0b3557;
+    scale: 1.1;
+}
+
+/* Tolak butang masuk sedikit ke dalam gambar supaya kemas */
+.prev-banner { left: 20px; }
+.next-banner { right: 20px; }
+
+.banner-dots {
+    margin-top: 15px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.banner-dots div {
+    width: 10px;
+    height: 10px;
+    background: #cbd5e0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.banner-dots div.active {
+    background: #0b3557;
+    width: 25px;
+    border-radius: 10px;
+}
+
+/* ===== KENALI SECTION ===== */
+.about {
+    padding: 20px 0; 
+    background: white;
+    display: flex;
+    justify-content: center;
+}
+
+.about-container {
+    background-image: url('/images/gradient background.png');
+    background-size: cover;
+    background-position: center;
+    padding: 40px 40px; 
+    border-radius: 30px; 
+    max-width: 1300px; 
+    width: 95%;        
+    display: flex;
+    align-items: center; 
+    justify-content: space-between; /* Tukar dari flex-start ke space-between supaya susunan kiri-tengah seimbang */
+    position: relative; 
+    overflow: hidden; 
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+}
+
+/* Bahagian 1: Teks (Kiri) */
+.about-content-text {
+    flex: 0 0 35%;           /* Tetapkan lebar teks hanya mengambil 35% daripada ruang container */
+    text-align: left;
+    padding-right: 20px;
+    z-index: 5;
+    word-wrap: break-word;   /* Memastikan tulisan patah baris ke bawah dengan selamat */
+}
+
+.about-content-text h2 {
+    color: #0b3557;
+    font-size: 30px;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+.about-content-text p {
+    color: #333;
+    line-height: 1.7;
+    font-size: 16px;
+}
+
+/* Bahagian 2: Video (Tengah Sempurna) */
+.video-overlap-container {
+    flex: 0 0 450px;         /* Kekalkan lebar kotak video idaman anda */
+    position: relative;
+    margin: 0 auto;          /* HAPUSKAN margin tegar sebelum ini, gunakan auto untuk paksa ia duduk TEPAT DI TENGAH-TENGAH skrin */
+    left: -70px;              /* Tolak visual video sedikit sahaja ke kanan supaya terkena sikit di hujung jari Kayra */
+    z-index: 10;             
+}
+
+.video-overlap-container video {
+    width: 100%;
+    border-radius: 15px;
+    border: 5px solid white;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+/* Bahagian 3: Kayra (Kanan) */ 
+.image-overlap-right {
+    position: absolute;
+    right: -10px;          /* Tolak Kayra keluar sikit ke kanan supaya kedudukan jari lebih natural */
+    bottom: 0; 
+    width: 550px;         
+    z-index: 20;           /* Kekalkan z-index 20 supaya jari sentiasa di atas video */
+    pointer-events: none;  
+}
+
+.image-overlap-right img {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(-10px 5px 20px rgba(0,0,0,0.2));
+}
+
+/* ===== RESPONSIVE UNTUK ABOUT/KENALI SECTION (PHONE) ===== */
+@media (max-width: 1200px) {
+    .about-container {
+        flex-direction: column; 
+        padding: 40px 20px 120px 20px; /* Tambah padding bawah untuk ruang gambar Kayra */
+        align-items: flex-start;
+        text-align: left; }
+
+    .about-content-text {
+        width: 100%;
+        padding-right: 0;
+        margin-bottom: 30px; /* Jarak antara teks dan video */
+        z-index: 5;
+    }
+
+    .about-content-text h2 {
+        font-size: 24px;
+        text-align: left;
+    }
+
+    .video-overlap-container {
+        width: 100%;
+        max-width: 100%;
+        flex: none; /* Buang flex-basis desktop */
+        margin: 0; 
+        position: relative; /* Bukan absolute */
+        left: 0;
+        transform: none;
+        z-index: 5;
+    }
+
+    .video-overlap-container video {
+        width: 100%;
+        height: auto;
+        border-width: 4px;
+    }
+
+.image-overlap-right {
+position: absolute;
+        width: 160px; /* Saiz sesuai untuk phone */
+        right: 0;
+        bottom: 0;
+        z-index: 10;
+        pointer-events: none;
+    }
+    
+    .image-overlap-right img {
+        width: 100%;
+        filter: drop-shadow(-5px 5px 10px rgba(0,0,0,0.2));
+    }
+/* Tambahan untuk skrin sangat kecil (iPhone SE dsb) */
+@media (max-width: 480px) {
+    .image-overlap-right {
+        width: 130px; 
+    }
+    .about-content-text h2 {
+        font-size: 20px;
+    }
+}
+}
+/* Styling untuk Dropdown Header */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+.dropdown-content {
+  display: none;
+  position: absolute; 
+  top: 100%; 
+  left: 0;
+  background-color: #0b3557;
+  min-width: 180px;
+  z-index: 1000;
+}
+.dropdown-content a {
+  color: white !important; /* Warna teks biru gelap */
+  padding: 12px 16px;
+  text-decoration: none;
+  display: block;
+  font-size: 13px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.1);;
+}
+.dropdown-content a:last-child {
+  border-bottom: none;
+}
+.dropdown-content a:hover {
+  background-color: #1a4a70; /* Warna biru cerah sikit bila kita letak mouse */
+  color: white !important;
+}
+/* Tunjuk menu bila mouse lalu (hover) */
+.dropdown:hover .dropdown-content {
+  display: block;
+}
+/* Warna butang utama bila menu terbuka */
+.dropdown:hover .dropbtn {
+  opacity: 0.8;
+}
+/* UNTUK SKRIN SEDERHANA (TABLET/LAPTOP KECIL) */
+@media (max-width: 1200px) {
+  .about-container {
+    padding: 40px;
+    flex-direction: column; /* Tukar jadi atas-bawah lebih awal */
+    text-align: center;
+    padding-top: 0px; /* Ruang untuk video yang akan duduk di atas */
+  }
+  .video-overlap-container {
+    left: 50%;
+    top: 85px;
+    transform: translate(-50%, -50%);
+    width: 80%; /* Video dikecilkan sikit */
+    max-width: 400px;
+  }
+  .about-content-text {
+    margin-left: 0; /* Buang margin kiri sebab dah susun atas-bawah */
+    margin-right: 0;
+    margin-top: 30px;
+  }
+  .image-overlap-right {
+    width: 250px; /* Kecilkan Kayra supaya tidak tutup teks */
+    right: 0;
+    bottom: 0;
+    opacity: 0.5; /* Pudarkan sikit supaya teks di atasnya boleh dibaca */
+    z-index: 1; /* Letak di belakang teks */
+  }
+
+}
+/* ===== BUTTON SECTION ===== */
+.apps {
+  padding: 20px 20px;    
+  text-align: center;
+  background: white;
+}
+.apps h2 {
+  margin-bottom: 25px;
+  color: #333;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+.app-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+}
+.app-buttons button {
+  background: #0b3557;
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.news-container-wrapper {
+    max-width: 1300px;         
+    width: 95%;                
+    margin: 0 auto;
+    padding: 20px 0 0 0; 
+}
+
+/* 2. Baris Atas (Infografik Frameless + Penerbitan) */
+.news-top-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* Membahaqi ruang sama rata */
+    gap: 25px; /* Disamakan nilainya dengan gap baris bawah */
+    margin-bottom: 25px; 
+    width: 100%;
+}
+
+/* KOTAK INFOGRAFIK FRAMELESS (50-50 DENGAN PENERBITAN) */
+.infographic-main {
+    width: 100%;
+    background: var(--color-bg, #ffffff);
+    border: 0.5px solid #e2e8f0;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    height: 600px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    transition: box-shadow 0.3s ease;
+}
+.infographic-main:hover {
+    box-shadow: 0 6px 24px rgba(0,0,0,0.09);
+}
+
+/* Tapak Slider Lutsinar */
+.infographic-placeholder {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    background: transparent !important; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important; 
+}
+
+/* Gambar Poster Infografik - Kembang Penuh 100% Terapung */
+.info-slide img {
+    max-width: 100% !important; 
+    max-height: 100% !important; 
+    width: auto !important;       /* Matikan paksaan tegar lebar 100% */
+    height: auto !important;      /* Matikan paksaan tegar tinggi 100% */
+    object-fit: contain !important; /* Memastikan keseluruhan infografik dipaparkan */
+    border-radius: 12px;          /* Kemaskan bucu imej */
+    filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.12)) !important; 
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Animasi halus bila tetikus lalu dekat poster */
+.info-slide img:hover {
+    transform: scale(1.01);
+}
+
+/* GAYA BUTANG ARROW (Kiri/Kanan) - Melekat kemas pada perimeter gambar */
+.infographic-placeholder button {
+    position: absolute; 
+    top: 50%; 
+    transform: translateY(-50%); 
+    z-index: 30; 
+    background: rgba(255, 255, 255, 0.85) !important; 
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    border: 1px solid rgba(11, 53, 87, 0.1) !important;
+    color: #0b3557 !important; 
+    font-size: 14px; 
+    width: 42px; 
+    height: 42px; 
+    border-radius: 50%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important; 
+    opacity: 0; 
+}
+
+.infographic-placeholder:hover button {
+    opacity: 1;
+}
+
+.infographic-placeholder button:hover {
+    background: #0b3557 !important;
+    color: white !important;
+}
+
+/* GAYA DOTS NAVIGATION (Disesuaikan untuk kegunaan latar lutsinar) */
+#infoDotsContainer {
+    position: absolute; 
+    bottom: 20px; 
+    display: flex; 
+    gap: 8px; 
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.6); /* Kotak pod putih lutsinar */
+    padding: 6px 14px;
+    border-radius: 30px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+}
+
+/* Gaya titik indikator beralih imej */
+#infoDotsContainer .dot {
+    width: 8px;
+    height: 8px;
+    background-color: rgba(11, 53, 87, 0.3);
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+#infoDotsContainer .dot.active {
+    width: 20px; 
+    background-color: #0b3557;
+    border-radius: 4px;
+}
+
+.slide {
+    display: flex !important; 
+    align-items: center;          /* Letak di tengah secara menegak */
+    justify-content: center;      /* Letak di tengah secara mendatar */
+    width: 100%; 
+    height: 100%; 
+    animation: fade 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fade {
+    from { opacity: 0; transform: scale(0.98); } 
+    to { opacity: 1; transform: scale(1); }
+}
+/* 3. Kotak Hijau Penerbitan (DIBETULKAN) */
+.news-right-column {
+    width: 100%; 
+    background: #B2C3B9; 
+    padding: 25px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    height: 520px; /* Disamakan tepat dengan tinggi kotak infografik */
+}
+.news-right-column h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    color: #333;
+}
+.news-list {
+    display: flex;
+    flex-direction: column;
+}
+/* Item Senarai - GAP SAMA DI SINI */
+.news-item-row {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 15px 0;
+    /* Guna 1px dotted supaya nampak kemas dan satu lapis sahaja */
+    border-bottom: 1px dotted #666 !important; 
+    min-height: 80px;
+    gap: 20px;
+    transition: all 0.3s ease;
+}
+.news-list .news-item-row:first-child {
+    border-top: none !important;
+}
+.news-date {
+    font-weight: bold;
+    min-width: 110px;
+    color: #333;
+    text-align: left;
+}
+.news-title {
+    color: #333;
+    line-height: 1.4;
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.2;
+    
+}
+/* BUTANG LIHAT SEMUA - LETAK LUAR MEDIA QUERY */
+.view-all-btn {
+    display: inline-block;
+    align-self: center;
+    padding: 10px 40px;
+    background: white;
+    color: #0b3557;
+    text-decoration: none;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: 25px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+.view-all-btn:hover {
+    background: #0b3557;
+    color: white;
+    transform: translateY(-3px);
+}
+/* Baris Bawah: 3 Kotak Biru */
+/* Susunan Baharu: 2 Kotak Besar Seimbang */
+.news-bottom-row {
+    display: grid; 
+    grid-template-columns: repeat(2, 1fr); 
+    gap: 25px; /* Nilai gap yang sama dengan baris atas */
+    width: 100%;
+}
+.left-column, .right-column {
+    flex: 1; /* Membahagi ruang 50-50 secara adil */
+    min-width: 0;
+}
+.calendar-box, .teaser-box {
+    background: white;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    border: 1px solid #eef2f5;
+    height: 100%;
+}
+.calendar-box h3, .teaser-box h3 {
+    color: #0b3557;
+    font-size: 20px;
+    margin-bottom: 20px;
+    font-weight: bold;
+    border-left: 5px solid #0b3557;
+    padding-left: 12px;
+}
+.calendar-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.calendar-table th, .calendar-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #eef2f5;
+    font-size: 14px;
+}
+.calendar-table th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+}
+.download-btn {
+    background: #0b3557;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+}
+.teaser-container {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 30px 20px;
+    text-align: center;
+    border: 2px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: calc(100% - 45px); /* Bagi tinggi kandungan dalaman ngam dengan kotak kalendar */
+}
+.teaser-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #1e293b;
+    margin-bottom: 10px;
+}
+.teaser-date {
+    font-size: 14px;
+    color: #64748b;
+}
+.news-group-box:hover {
+    transform: translateY(-5px);
+}
+.visual-area {
+    width: 100%;
+    height: 250px; /* Anda boleh laras ketinggian ini mengikut kesesuaian visual */
+    background: #1a4a70;
+    position: relative;
+    flex-shrink: 0;
+}
+.visual-area img, 
+.visual-area iframe,
+.visual-area video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: none;
+}
+.label-area {
+    padding: 15px 10px;
+    color: white;
+    font-weight: bold;
+    font-size: 15px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-grow: 1; 
+    min-height: 60px;
+}
+
+/* FOOTER */
+    .footer-section {background-color: #092940;color: white;padding: 20px 40px;}
+    .footer-top {display: flex;justify-content: space-between;border-bottom: 1px solid rgba(255,255,255,0.1);padding-bottom: 15px;}
+    .social-icons {display: flex;gap: 8px;margin-top: 10px;justify-content: flex-end; /* Skrin besar: Icons ke kanan */}
+    .social-box {width: 38px;height: 38px;border: 1px solid rgba(255,255,255,0.4);border-radius: 50%;color: white;display: flex;align-items: center;justify-content: center;text-decoration: none;transition: all 0.3s ease;background: rgba(255,255,255,0.08);}
+    .social-box:hover {background: rgba(255,255,255,0.25);border-color: white;transform: translateY(-3px);}
+    .footer-bottom {text-align: center;font-size: 11px;padding-top: 15px;}
+    .footer-links a {color: white;text-decoration: none;margin: 0 8px;}
+    .contact-info h4 {color: #ffcc00;margin-bottom: 8px;}
+    .stats-social-wrapper {text-align: right; }
+    .copyright-text { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .footer-links a:hover { text-decoration: underline; color: #ffcc00; }
+
+
+    .dropdown {position: relative;display: inline-block;}
+    .dropdown-content {
+    display: none;
+    position: absolute;
+    background-color: #ffffff;
+    min-width: 200px;
+    box-shadow: 0px 8px 16px rgba(0,0,0,0.15);
+    z-index: 1005;
+    top: 100%;
+    right: 0; 
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #eee;
+}
+  .dropdown:hover .dropdown-content {
+      display: block;
+  }
+  .dropdown-content a {
+    color: #0b3557 !important;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+    font-size: 13px;
+    text-transform: none !important; 
+    border-bottom: 1px solid #f1f1f1;
+    text-align: left;
+    transition: 0.3s;
+    text-transform: none !important;
+  }
+  .dropdown-content a:hover {
+    background-color: #f4f7f6 !important;
+    padding-left: 20px;
+    color: #0b3557 !important;
+  }
+  .dropdown-divider {
+    height: 1px;
+    background-color: #eee;
+  }
+  .dropdown-content a[href="kayra_gpt.html"] {
+    background-color: #fdfdfd;
+    font-weight: bold;
+}
+.carousel-container {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+    max-width: 1120px; 
+    margin: 30px auto;
+    padding: 10px 20px; /* Beri ruang bernafas di kiri kanan */
+}
+
+/* 2. Track (Barisan panjang kotak-kotak) */
+#indicatorTrack {
+    display: flex;
+    gap: 20px; /* Jarak antara kotak */
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    width: max-content;
+}
+
+/* 3. Kotak Indikator (Design asal anda) */
+.indicator-card {
+    flex: 0 0 200px;
+    width: 200px;
+    flex-shrink: 0;
+    background-color: #ffffff;
+    background-image: url('/images/footer\ carousel.png'); /* Pastikan fail pattern.png ada */
+    background-size: cover;
+    background-position: center;
+    color: #0b3557;
+    padding: 20px 15px;
+    border-radius: 15px;
+    text-align: center;
+    border: 1px solid #eef0f2;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 180px;
+}
+
+/* Pastikan tulisan tajuk kecil dan selari */
+.indicator-card h3 {
+    font-size: 11px;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    line-height: 1.2;
+}
+
+/* 5. Animasi Arrow (Supaya gerak naik turun) */
+@keyframes pulse-move {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+}
+[id^="trend-icon-"] {
+    display: inline-block;
+    animation: pulse-move 1.5s infinite ease-in-out;
+}
+.news-item-link {
+        text-decoration: none;
+        display: block;
+        border-bottom: none !important;
+        outline: none;
+    }
+    .news-item-row {
+        padding: 15px 0; /* Beri ruang atas bawah supaya tak rapat sangat */
+        border-bottom: 1.5px dotted #666; /* Ini garisan putus-putus satu lapis */
+        display: flex;
+        align-items: center;
+    }
+    .news-item-link:hover .news-item-row {
+        background-color: rgba(255, 255, 255, 0.3);
+    border-bottom: 1px solid #0b3557 !important; /* Bertukar jadi solid bila hover */
+}
+    .news-item-link:hover .news-title {
+    color: #0b3557; /* Tulisan jadi warna tema awak */
+    font-weight: bold;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+  }
+    .news-item-row:hover {
+        background-color: #f0f4f7;
+        cursor: pointer;
+    }
+
+ 
+    .news-item-link:last-child .news-item-row {
+    border-bottom: none !important;
+}
+/* ===== RESPONSIVE  ===== */
+@media (max-width: 768px) {
+    /* Header  */
+    header { flex-direction: column; padding: 15px; gap: 15px; }
+    .logo {justify-content: center; width: 100%;}
+    .header-right-content {align-items: center;width: 100%;gap: 15px;}
+    .top-tools {flex-wrap: wrap;justify-content: center;gap: 10px;}
+    nav {flex-wrap: wrap;justify-content: center;gap: 20px;border-top: 1px solid rgba(255,255,255,0.1);padding-top: 15px;width: 100%;}
+
+  /* Footer Responsif */
+    .footer-top {flex-direction: column;text-align: center;align-items: center;gap: 20px;}
+    .stats-social-wrapper {text-align: center;}
+    .social-icons {justify-content: center;}
+    .footer-links {line-height: 2;}
+  
+
+    /* 2. GAYA KOTAK (INDICATORS) */
+    .indicators {display: flex;justify-content: space-around;gap: 20px;margin: 30px 40px; /* Jarak dari tepi skrin */flex-wrap: wrap;}
+
+    .indicator-card {
+    /* 1. SUSUNAN KOTAK (FLEX) */
+    flex: 0 0 210px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 180px;
+    background-color: #ffffff;
+    background-image: url('/images/footer carousel.png');
+    background-repeat: repeat;
+    background-size: auto; /* Sesuai untuk corak tile asal */
+    background-position: top left;position: relative;
+    z-index: 1;
+    overflow: hidden;
+    color: #0b3557;
+    padding: 15px;
+    border-radius: 15px;
+    border: 1px solid #eef0f2;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    text-align: center;}
+
+    .indicator-card:hover {transform: translateY(-5px);}
+    .carousel-container::before,.carousel-container::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 50px;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;} 
+    .carousel-container::before {
+    left: 0;
+    background: linear-gradient(to right, white, transparent);}
+    .carousel-container::after {right: 0; background: linear-gradient(to left, white, transparent);}
+    .indicator-card h3 {
+    font-size: 11px;
+    min-height: 30px; 
+    margin: 0 0 10px 0; /* Pastikan margin atas adalah kosong */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    line-height: 1.2;}
+
+    .indicator-card .value {
+        font-size: 26px;
+        font-weight: bold;
+        margin-bottom: 10px;}
+    .news {flex-direction: column; /* Tukar dari sebelah-menyebelah ke atas-bawah */gap: 20px;}
+
+    .news-right-column {padding: 20px;min-height: auto; order: 1; /* Kotak hijau akan naik ke atas infografik */}
+
+  /* Gambar no 2: Kotak Biru jadi yang kedua (Bawah) */
+    .news-left-column {
+    order: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  /* Kecilkan tinggi kotak biru supaya muat 3 sebaris di phone */
+  .news-visual-box {height: 100px; }
+  .news-menu-label {font-size: 10px;text-align: center;}
+  .news-info-bar {padding: 8px 5px;flex-direction: column; gap: 5px;}
+  .view-all-btn {
+    display: inline-block;
+    align-self: center; 
+    padding: 10px 35px;
+    background: white;
+    color: #0b3557;
+    text-decoration: none;
+    border-radius: 25px; 
+    font-weight: bold;
+    font-size: 13px;
+    margin-top: 20px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: 0.3s;
+    width: 100%; /* Butang jadi lebar penuh supaya senang tekan */
+    text-align: center;
+  }
+  .view-all-btn:hover {
+    background: #0b3557;
+    color: white;
+    transform: scale(1.05);
+  }
+.news-top-row {
+        flex-direction: column;
+    }
+.news-bottom-row {
+        flex-direction: column; /* Tukar dari sebelah-menyebelah ke atas-bawah pada mobile */
+        gap: 20px;
+    }
+.left-column, .right-column {
+        width: 100%;
+    }
+    .infographic-main, 
+    .news-right-column {
+        flex: none; /* Tutup flex growth desktop */
+        width: 100%; /* Lebar penuh pada mobile */
+    }
+    .infographic-main {
+        order: 2; /* Infografik turun bawah kotak hijau */
+    }
+    .infographic-placeholder {
+        aspect-ratio: 16 / 9; /* Kunci nisbah infografik di mobile */
+    }
+    .news-item-row {
+        padding: 12px 0;
+        gap: 10px;
+        flex-wrap: wrap; /* Tarikh dan tajuk boleh pecah dua baris jika perlu */
+    }
+    .news-date {
+        min-width: 100%; /* Tarikh duduk atas, tajuk duduk bawah di mobile */
+        margin-bottom: 5px;
+        font-size: 12px;
+    }
+    .visual-area {
+        aspect-ratio: 16 / 9; /* Kekalkan nisbah yang sama di mobile */
+    }
+}

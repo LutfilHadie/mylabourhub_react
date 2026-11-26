@@ -1,0 +1,183 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { api } from '../../api/client.js';
+import { useAuth } from '../../auth/AuthContext.jsx';
+
+/**
+ * Sidebar + topbar shared by every admin/*.php page.
+ * Also loads /api/admin/summary (role, counts for the sidebar badges).
+ */
+const SummaryContext = createContext(null);
+export const useAdmin = () => useContext(SummaryContext);
+
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+function readNavState(id, forced) {
+  if (forced) return true;
+  try { return sessionStorage.getItem('nav-' + id) === '1'; } catch { return false; }
+}
+
+export default function AdminLayout({ title, actions, children, active, openNav, showRolePill = false }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [summary, setSummary] = useState(null);
+  const [open, setOpen] = useState(() => ({
+    penerbitan: readNavState('penerbitan', openNav === 'penerbitan'),
+    media: readNavState('media', openNav === 'media'),
+  }));
+
+  const refresh = useCallback(() => api.get('/admin/summary').then(setSummary).catch(() => {}), []);
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const toggleNav = (id) => {
+    setOpen((o) => {
+      const next = { ...o, [id]: !o[id] };
+      try { sessionStorage.setItem('nav-' + id, next[id] ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
+  const doLogout = async (e) => {
+    e.preventDefault();
+    await logout();
+    navigate('/');
+  };
+
+  const isSuper = summary?.isSuperadmin ?? user?.role === 'superadmin';
+  const managedTheme = summary?.managedTheme || 'Penawaran Buruh';
+  const managedUrl = `/admin/penerbitan?tab=penerbitan-dosm&f_tema=${encodeURIComponent(managedTheme)}`;
+  const name = summary?.user?.name || user?.name || 'Admin';
+  const initials = name.slice(0, 2).toUpperCase();
+  const params = new URLSearchParams(location.search);
+  const currentTab = params.get('tab');
+
+  const ctx = { summary, refresh, isSuper, managedTheme, managedUrl };
+
+  return (
+    <SummaryContext.Provider value={ctx}>
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="logo-mark">ML</div>
+          <div className="brand-text">MyLabourHub <span>Panel Pentadbir</span></div>
+        </div>
+        <nav>
+          <div className="nav-group">
+            <div className="nav-label">Utama</div>
+            <div className="nav-item">
+              <Link to="/admin" className={'nav-link' + (active === 'dashboard' ? ' active' : '')}><i className="ti ti-layout-dashboard"></i> Dashboard</Link>
+            </div>
+            <div className="nav-item">
+              <Link to="/admin/log" className={'nav-link' + (active === 'logs' ? ' active' : '')}><i className="ti ti-list-details"></i> Log Audit</Link>
+            </div>
+          </div>
+
+          <div className="nav-group">
+            <div className="nav-label">Kandungan</div>
+            <div className="nav-item">
+              <div className={'nav-link nav-dropdown-toggle' + (open.penerbitan ? ' open' : '')} id="toggle-penerbitan" onClick={() => toggleNav('penerbitan')}>
+                <i className="ti ti-books"></i> Penerbitan
+                <span className="nav-badge">{fmt(summary?.totalPub)}</span>
+                <i className="ti ti-chevron-down chevron"></i>
+              </div>
+              <div className={'nav-sub' + (open.penerbitan ? ' open' : '')} id="sub-penerbitan">
+                {Object.entries(summary?.categories || {}).map(([table, info]) => (
+                  <div className="nav-item" key={table}>
+                    <Link
+                      to={`/admin/penerbitan?tab=${encodeURIComponent(table)}`}
+                      className={'nav-link' + (active === 'penerbitan' && (currentTab || 'penerbitan-dosm') === table ? ' active' : '')}
+                    >
+                      <i className={'ti ' + info.icon}></i> {info.label}
+                      <span className="nav-badge">{fmt(summary?.stats?.[table])}</span>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="nav-item">
+              <div className={'nav-link nav-dropdown-toggle' + (open.media ? ' open' : '')} id="toggle-media" onClick={() => toggleNav('media')}>
+                <i className="ti ti-speakerphone"></i> Media &amp; Kenyataan
+                <span className="nav-badge">{fmt(summary?.totalMedia)}</span>
+                <i className="ti ti-chevron-down chevron"></i>
+              </div>
+              <div className={'nav-sub' + (open.media ? ' open' : '')} id="sub-media">
+                {Object.entries(summary?.mediaCategories || {}).map(([table, info]) => {
+                  const tab = table === 'liputan_media' ? 'liputan' : 'kenyataan';
+                  return (
+                    <div className="nav-item" key={table}>
+                      <Link to={`/admin/media?tab=${tab}`} className={'nav-link' + (active === 'media' && (currentTab || 'kenyataan') === tab ? ' active' : '')}>
+                        <i className={'ti ' + info.icon}></i> {info.label}
+                        <span className="nav-badge">{fmt(summary?.stats?.[table])}</span>
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="nav-group">
+            <div className="nav-label">Analisis Data</div>
+            {[
+              ['datasets', '/admin/analisis', 'ti-database', 'Set Data'],
+              ['tabulate', '/admin/analisis/jadual', 'ti-table', 'Tabulasi'],
+              ['charts', '/admin/analisis/visualisasi', 'ti-chart-histogram', 'Visualisasi'],
+              ['console', '/admin/analisis/kueri', 'ti-terminal-2', 'Konsol Kueri'],
+              ['reports', '/admin/analisis/laporan', 'ti-report-analytics', 'Laporan'],
+            ].map(([key, to, icon, label]) => (
+              <div className="nav-item" key={key}>
+                <Link to={to} className={'nav-link' + (active === `analisis-${key}` ? ' active' : '')}><i className={'ti ' + icon}></i> {label}</Link>
+              </div>
+            ))}
+          </div>
+
+          <div className="nav-group">
+            <div className="nav-label">Sokongan</div>
+            <div className="nav-item"><Link to="/admin/tags" className={'nav-link' + (active === 'tags' ? ' active' : '')}><i className="ti ti-tags"></i> Urus Tags</Link></div>
+            <div className="nav-item"><Link to="/admin/terma" className={'nav-link' + (active === 'terma' ? ' active' : '')}><i className="ti ti-bulb"></i> Terma Teknikal</Link></div>
+          </div>
+
+          <div className="nav-group">
+            <div className="nav-label">Tindakan Pantas</div>
+            <div className="nav-item">
+              {isSuper ? (
+                <Link to="/admin/penerbitan?tambah=1" className="nav-link" style={{ color: '#34d399' }}><i className="ti ti-plus"></i> Tambah Rekod</Link>
+              ) : (
+                <Link to={managedUrl + '&tambah=1'} className="nav-link" style={{ color: '#34d399' }}><i className="ti ti-briefcase"></i> Tambah Penawaran Buruh</Link>
+              )}
+            </div>
+          </div>
+
+          <div className="nav-group">
+            <div className="nav-label">Akaun</div>
+            <div className="nav-item"><Link to="/admin/akaun" className={'nav-link' + (active === 'akaun' ? ' active' : '')}><i className="ti ti-user-circle"></i> Tetapan Akaun</Link></div>
+          </div>
+        </nav>
+        <div className="sidebar-footer">
+          <div className="nav-item">
+            <a href="/log-masuk" onClick={doLogout} className="nav-link" style={{ color: 'rgba(248,113,113,0.75)' }}><i className="ti ti-logout"></i> Log Keluar</a>
+          </div>
+        </div>
+      </aside>
+
+      <header className="topbar">
+        <div className="topbar-title">{title}</div>
+        <div className="topbar-right">
+          {typeof actions === 'function' ? actions(ctx) : actions}
+          <Link to="/admin/akaun" className="icon-btn" title="Tetapan Akaun"><i className="ti ti-settings"></i></Link>
+          <Link to="/admin/akaun" className="avatar-chip">
+            <div className="avatar">{initials}</div>
+            <span className="avatar-name">{name}</span>
+            {showRolePill && (
+              <span className={'role-pill ' + (isSuper ? 'role-super' : 'role-admin')}>{isSuper ? 'Superadmin' : 'Admin'}</span>
+            )}
+          </Link>
+        </div>
+      </header>
+
+      <main className="main">
+        <div className="page">{typeof children === 'function' ? children(ctx) : children}</div>
+      </main>
+    </SummaryContext.Provider>
+  );
+}

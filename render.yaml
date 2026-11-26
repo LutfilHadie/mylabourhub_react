@@ -1,0 +1,63 @@
+# Render blueprint — https://render.com/docs/blueprint-spec
+#
+# One web service running the Express server, which also serves the built
+# React site. The database and files live in Supabase, so nothing needs a
+# disk here and the free instance type is enough for a demo.
+#
+# Secrets are NOT in this file. Set them in the Render dashboard
+# (Environment -> Environment Variables); see DEPLOYMENT.md for the list.
+services:
+  - type: web
+    name: mylabourhub
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm run setup && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/visitors/count
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Asia/Kuala_Lumpur
+
+      # Security — the server refuses to start in production without these.
+      - key: ALLOW_REGISTRATION
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_SECRET
+        generateValue: true # Render generates a strong value on first deploy
+
+      # Database — Supabase PostgreSQL
+      - key: DB_CLIENT
+        value: postgres
+      - key: PG_HOST
+        sync: false # set in the dashboard
+      - key: PG_PORT
+        value: "5432"
+      - key: PG_USER
+        sync: false
+      - key: PG_PASSWORD
+        sync: false # secret
+      - key: PG_DATABASE
+        value: postgres
+
+      # Files — Supabase Storage
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false # secret
+      - key: SUPABASE_BUCKET_PUBLIC
+        value: mylabourhub-assets
+      - key: SUPABASE_BUCKET_PRIVATE
+        value: mylabourhub-data
+
+      # AI narrative — off. To enable, add the provider's key in the dashboard
+      # and set this to true.
+      - key: AI_NARRATIVE_ENABLED
+        value: "false"

@@ -1,0 +1,18 @@
+/*
+ * Global rules only. Every page brings its own stylesheet (copied from the
+ * <style> block of the matching PHP page) through usePageStyles().
+ *
+ * #root must not create a box: the PHP pages styled <body> as a flex column
+ * (header / main / footer), so the page elements need to be direct flex items.
+ */
+#root {
+  display: contents;
+}
+
+/* Minimal fallback for pages that render before their stylesheet loads */
+.page-loading {
+  padding: 40px;
+  text-align: center;
+  color: #64748b;
+  font-family: Inter, Arial, sans-serif;
+}

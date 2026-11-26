@@ -1,0 +1,15 @@
+node_modules/
+client/dist/
+server/.env
+server/storage/
+*.log
+.DS_Store
+
+# Azure deployment package
+dist-azure/
+
+# Database dumps — these contain real staff records (names, work emails,
+# phone numbers, password hashes). Keep them off any Git host; move them
+# between machines by hand.
+database/*.sql
+*.sql

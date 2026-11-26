@@ -1,0 +1,16 @@
+{
+  "name": "mylabourhub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MyLabourHub portal — React client + Express API (converted from PHP)",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix client install",
+    "migrate": "npm --prefix server run migrate",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "ai-check": "npm --prefix server run ai-check",
+    "package:azure": "node scripts/package-azure.mjs"
+  }
+}

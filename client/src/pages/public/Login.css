@@ -1,0 +1,161 @@
+/* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+body {
+  background: linear-gradient(135deg, rgba(136, 140, 143, 0.9), rgba(31, 64, 87, 0.8)), 
+              url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== HEADER (SEBARIS) ===== */
+header {
+  background: #0b3557;
+  color: white;
+  padding: 10px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 70px;
+}
+
+.logo {
+  display: flex; /* Memastikan logo sebaris */
+  flex-direction: row !important; /* Paksa sebaris walaupun ada override lain */
+  align-items: center;
+  gap: 15px;
+}
+
+.logo img {
+  height: 45px;
+  width: auto;
+}
+
+.header-right-content {
+  display: flex;
+  flex-direction: row !important; /* Memastikan bahasa & butang sebaris */
+  align-items: center;
+  gap: 20px;
+}
+
+.language-selector {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.language-selector a {
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.back-btn-small {
+  background-color: white;
+  color: #0b3557;
+  padding: 6px 15px;
+  border-radius: 20px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* ===== LOGIN CARD ===== */
+.login-container {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.login-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  width: 100%;
+  max-width: 400px;
+  padding: 40px;
+  border-radius: 15px;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+  text-align: center;
+}
+
+.login-card h2{
+  text-align: left; 
+  width: 100%;
+}
+
+.login-card p{
+  text-align: justify;
+  text-justify: inter-word; 
+  margin-bottom: 25px;
+  line-height: 1.5; 
+}
+
+.form-group {
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  text-align: left;
+  display: block;
+  width: 100%;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.login-submit {
+  width: 100%;
+  background-color: #0b3557;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* FOOTER */
+    .footer-section {background-color: #092940;color: white;padding: 20px 40px;}
+    .footer-top {display: flex;justify-content: space-between;border-bottom: 1px solid rgba(255,255,255,0.1);padding-bottom: 15px;}
+    .social-icons {display: flex;gap: 8px;margin-top: 10px;justify-content: flex-end; /* Skrin besar: Icons ke kanan */}
+    .social-box {width: 28px;height: 28px;border: 1px solid rgba(255,255,255,0.5);color: white;display: flex;align-items: center;justify-content: center;text-decoration: none;font-size: 10px;}
+    .footer-bottom {text-align: center;font-size: 11px;padding-top: 15px;}
+    .footer-links a {color: white;text-decoration: none;margin: 0 8px;}
+    .contact-info h4 {color: #ffcc00;margin-bottom: 8px;}
+    .stats-social-wrapper {text-align: right; }
+    .copyright-text { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .footer-links a:hover { text-decoration: underline; color: #ffcc00; }
+  
+/* ===== MOBILE RESPONSIVE ===== */
+@media (max-width: 768px) {
+  header {
+    flex-direction: column;
+    padding: 15px;
+    gap: 15px;
+  }
+
+  .logo, .header-right-content {
+    flex-direction: row !important; /* Kekalkan sebaris di mobile */
+    justify-content: center;
+  }
+  /* Footer Responsif */
+    .footer-top {flex-direction: column;text-align: center;align-items: center;gap: 20px;}
+    .stats-social-wrapper {text-align: center;}
+    .social-icons {justify-content: center;}
+    .footer-links {line-height: 2;}
+}
