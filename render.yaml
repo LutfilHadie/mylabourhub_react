@@ -12,6 +12,9 @@ services:
     runtime: node
     plan: free
     region: singapore
+    # `setup` passes --include=dev deliberately: NODE_ENV=production below is
+    # also set during the build, and npm then skips devDependencies — which
+    # would leave Vite missing and the site build failing.
     buildCommand: npm run setup && npm run build
     startCommand: npm start
     healthCheckPath: /api/visitors/count

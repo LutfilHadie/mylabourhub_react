@@ -4,7 +4,7 @@
   "private": true,
   "description": "MyLabourHub portal — React client + Express API (converted from PHP)",
   "scripts": {
-    "setup": "npm --prefix server install && npm --prefix client install",
+    "setup": "npm --prefix server install --include=dev && npm --prefix client install --include=dev",
     "migrate": "npm --prefix server run migrate",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
