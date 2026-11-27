@@ -70,6 +70,18 @@ app.use('/api/admin', admin);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
 
 // ── Static files ────────────────────────────────────────────────────────────
+const clientDist = path.resolve(process.env.CLIENT_DIST || '../client/dist');
+
+// Two different things live under /assets: Vite's build output
+// (/assets/index-*.js) and the thumbnails inherited from the PHP site. The
+// built site is served first, so only paths it does not claim fall through to
+// the thumbnail handling below — otherwise the React bundle gets redirected to
+// object storage, where it does not exist, and every page renders blank.
+const builtAssets = path.join(clientDist, 'assets');
+if (fs.existsSync(builtAssets)) {
+  app.use('/assets', express.static(builtAssets, { fallthrough: true, index: false }));
+}
+
 // Thumbnails / uploads from the old PHP "assets" folder.
 // On Supabase these are public objects, so the browser is sent straight to the
 // CDN rather than streaming every thumbnail through this process.
@@ -86,7 +98,6 @@ if (storage.isRemote) {
 }
 
 // Built React app (npm run build in /client). SPA fallback to index.html.
-const clientDist = path.resolve(process.env.CLIENT_DIST || '../client/dist');
 if (fs.existsSync(path.join(clientDist, 'index.html'))) {
   app.use(express.static(clientDist));
   app.get(/^\/(?!api\/|assets\/).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
