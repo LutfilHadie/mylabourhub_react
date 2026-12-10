@@ -10,127 +10,146 @@ import css from './Home.css?inline';
 
 // Converted from index.php
 
-// ── Indicator carousel settings (same numbers as the original script) ───────
-const VISIBLE = 5;
-const STEP_WIDTH = 200 + 20; // card width + gap
-const SLIDE_SPEED = 4000;
-const TOTAL = INDICATORS.length;
-// Clones at both ends make the infinite loop
-const TRACK = [...INDICATORS.slice(-VISIBLE), ...INDICATORS, ...INDICATORS.slice(0, VISIBLE)];
+const STEP_WIDTH = 200 + 15; // card width + gap
 
 const BANNERS = [
   { src: '/images/banner hebahan.png', bm: 'Hebahan 1', en: 'Announcement 1' },
   { src: '/images/banner hebahan 2.png', bm: 'Hebahan 2', en: 'Announcement 2' },
 ];
 
-function Trend({ current, previous }) {
-  const diff = Number((current - previous).toFixed(1));
-  if (diff > 0) {
-    return (<><span style={{ color: '#1d6e3e' }}>▲</span>{' '}<span style={{ color: '#1d6e3e' }}>+{diff.toFixed(1)}%</span></>);
-  }
-  if (diff < 0) {
-    return (<><span style={{ color: '#ff4444' }}>▼</span>{' '}<span style={{ color: '#ff4444' }}>{diff.toFixed(1)}%</span></>);
-  }
-  return (<><span style={{ color: '#444444' }}>▬</span>{' '}<span style={{ color: '#444444' }}>0.0%</span></>);
+/**
+ * Change since the previous period.
+ *
+ * Indicators that are themselves rates — "Kadar Pengangguran (%)" and the like
+ * — move in percentage points; a rate going from 2.9 to 3.0 is +0.1 pp, not
+ * +3.4%. Everything else (counts in '000, ringgit) is a percentage change.
+ */
+export function changeOf({ bm, current, previous }) {
+  const isRate = /\(\s*%\s*\)/.test(bm);
+  const diff = current - previous;
+  if (!previous || !Number.isFinite(diff)) return null;
+  return isRate
+    ? { amount: diff, unit: 'pp', decimals: 1 }
+    : { amount: (diff / previous) * 100, unit: '%', decimals: 2 };
 }
 
-// ── 1. Indicator carousel (looping, auto-play, dots) ────────────────────────
+/**
+ * Which way is good news. Unemployment falling is an improvement, so it cannot
+ * share the styling of employment rising. A few are genuinely ambiguous and
+ * stay neutral rather than being coloured as if they were not.
+ */
+export function favourableDirection(bm) {
+  if (/penganggur/i.test(bm)) return 'down'; // Penganggur, Kadar Pengangguran
+  if (/luar tenaga buruh|kekosongan/i.test(bm)) return 'neutral';
+  return 'up';
+}
+
+function Trend({ bm, current, previous }) {
+  const change = changeOf({ bm, current, previous });
+  if (!change) return null;
+  const { amount, unit, decimals } = change;
+  const rounded = Number(amount.toFixed(decimals));
+
+  const favourable = favourableDirection(bm);
+  const tone = rounded === 0 || favourable === 'neutral'
+    ? 'flat'
+    : (rounded > 0) === (favourable === 'up') ? 'good' : 'concern';
+
+  const mark = rounded > 0 ? '▲' : rounded < 0 ? '▼' : '▬';
+  const sign = rounded > 0 ? '+' : '';
+  return (
+    <span className={'trend trend-' + tone}>
+      <span aria-hidden="true">{mark}</span>{' '}
+      {sign}{rounded.toFixed(decimals)}{unit === 'pp' ? ' pp' : '%'}
+    </span>
+  );
+}
+
+// ── 1. Indicator rail ───────────────────────────────────────────────────────
+// A scroll-snapping row rather than an auto-advancing carousel: with 27
+// indicators the figures have to move sideways, but they should move when the
+// reader asks. Scrolling, swiping, the arrows and the arrow keys all work, and
+// nothing shifts under someone mid-sentence.
 function IndicatorCarousel() {
   const { t } = useLang();
-  const [step, setStep] = useState(VISIBLE);
-  const [animate, setAnimate] = useState(false);
-  const busy = useRef(false);
-  const timer = useRef(null);
+  const rail = useRef(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
 
-  const move = useCallback((dir) => {
-    if (busy.current) return;
-    busy.current = true;
-    setAnimate(true);
-    setStep((s) => s + dir);
+  const sync = useCallback(() => {
+    const el = rail.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 2);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 2);
   }, []);
 
-  const stepRef = useRef(step);
-  useEffect(() => { stepRef.current = step; }, [step]);
-
-  const onTransitionEnd = (e) => {
-    if (e.target !== e.currentTarget) return; // ignore transitions bubbling from the cards
-    busy.current = false;
-    // "teleport" back into the real cards once we are on a clone
-    const s = stepRef.current;
-    if (s >= TOTAL + VISIBLE) { setAnimate(false); setStep(VISIBLE); }
-    else if (s <= 0) { setAnimate(false); setStep(TOTAL); }
-  };
-
-  const start = useCallback(() => {
-    clearInterval(timer.current);
-    timer.current = setInterval(() => move(1), SLIDE_SPEED);
-  }, [move]);
-  const stop = () => clearInterval(timer.current);
-
   useEffect(() => {
-    start();
-    return () => clearInterval(timer.current);
-  }, [start]);
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, [sync]);
 
-  // Safety: if a transition never fires (tab hidden), release the lock
-  useEffect(() => {
-    if (!animate) return undefined;
-    const id = setTimeout(() => { busy.current = false; }, 700);
-    return () => clearTimeout(id);
-  }, [animate, step]);
+  const move = useCallback((dir) => {
+    const el = rail.current;
+    if (!el) return;
+    // A whole screenful at a time, snapped to card boundaries.
+    const page = Math.max(STEP_WIDTH, Math.floor(el.clientWidth / STEP_WIDTH) * STEP_WIDTH);
+    const delta = dir * page;
+    const before = el.scrollLeft;
 
-  const pages = Math.ceil(TOTAL / VISIBLE);
-  let rel = step - VISIBLE;
-  if (rel < 0) rel = TOTAL - VISIBLE;
-  if (rel >= TOTAL) rel = 0;
-  const activePage = Math.floor(rel / VISIBLE);
+    el.scrollBy({ left: delta, behavior: 'smooth' });
 
-  const goToPage = (i) => {
-    if (busy.current) return;
-    setAnimate(true);
-    setStep(VISIBLE + i * VISIBLE);
+    // Some environments accept the smooth request and then never move, which
+    // would leave these buttons doing nothing. If nothing has happened shortly
+    // after, jump instead: losing the animation is better than losing the
+    // control.
+    window.setTimeout(() => {
+      if (el.scrollLeft === before) el.scrollLeft = before + delta;
+      sync();
+    }, 260);
+    // Refresh the ends again once a smooth scroll has had time to finish, so
+    // the buttons reflect the real position without waiting on a scroll event.
+    window.setTimeout(sync, 700);
+  }, [sync]);
+
+  const onKeyDown = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    move(e.key === 'ArrowRight' ? 1 : -1);
   };
 
   return (
     <section className="hero">
       <h2 className="lang-txt">{t('INDIKATOR UTAMA', 'MAIN INDICATORS')}</h2>
-      <div className="carousel-container" onMouseEnter={stop} onMouseLeave={start}>
-        <button className="nav-btn prev-btn" onClick={() => move(-1)} aria-label="Previous">❮</button>
+      <div className="carousel-container">
+        <button className="nav-btn prev-btn" onClick={() => move(-1)} disabled={atStart}
+          aria-label={t('Indikator sebelumnya', 'Previous indicators')}>❮</button>
 
-        <div className="carousel-window" style={{ overflow: 'hidden', width: '1100px', margin: '0 auto' }}>
-          <div
-            className="indicators-track"
-            id="indicatorTrack"
-            onTransitionEnd={onTransitionEnd}
-            style={{
-              display: 'flex',
-              transition: animate ? 'transform 0.5s ease-in-out' : 'none',
-              transform: `translateX(-${step * STEP_WIDTH}px)`,
-            }}
-          >
-            {TRACK.map((c, i) => (
-              <div className="indicator-card" key={`${c.id}-${i}`}>
-                <h3 className="lang-txt">{t(c.bm, c.en)}</h3>
-                <div className="value">{c.value}</div>
-                <div className="date-label">
-                  <span className="lang-txt">{t(c.releaseBm, c.releaseEn)}</span>
-                </div>
-                <div className="trend-wrapper">
-                  <Trend current={c.current} previous={c.previous} />
-                </div>
+        <div
+          className="indicators-rail"
+          ref={rail}
+          onScroll={sync}
+          onKeyDown={onKeyDown}
+          tabIndex={0}
+          role="group"
+          aria-label={t('Indikator utama', 'Main indicators')}
+        >
+          {INDICATORS.map((c) => (
+            <article className="indicator-card" key={c.id}>
+              <h3 className="lang-txt">{t(c.bm, c.en)}</h3>
+              <div className="value">{c.value}</div>
+              <div className="date-label">
+                <span className="lang-txt">{t(c.releaseBm, c.releaseEn)}</span>
               </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="carousel-dots" id="carouselDots">
-          {Array.from({ length: pages }, (_, i) => (
-            <div key={i} className={'dot' + (i === activePage ? ' active' : '')} onClick={() => goToPage(i)} />
+              <div className="trend-wrapper">
+                <Trend bm={c.bm} current={c.current} previous={c.previous} />
+              </div>
+            </article>
           ))}
         </div>
 
-        <button className="nav-btn prev-btn" onClick={() => move(-1)} aria-label="Previous">❮</button>
-        <button className="nav-btn next-btn" onClick={() => move(1)} aria-label="Next">❯</button>
+        <button className="nav-btn next-btn" onClick={() => move(1)} disabled={atEnd}
+          aria-label={t('Indikator seterusnya', 'Next indicators')}>❯</button>
       </div>
     </section>
   );
