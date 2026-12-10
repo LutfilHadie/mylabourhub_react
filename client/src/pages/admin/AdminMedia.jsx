@@ -4,6 +4,7 @@ import { api, formToObject } from '../../api/client.js';
 import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { Alert, Modal, Pager, dmy, fmtNum } from '../../components/admin/ui.jsx';
+import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
 import css from './AdminMedia.css?inline';
 
 // Converted from admin/admin_media.php (Kenyataan Media + Liputan Media)
@@ -152,14 +153,29 @@ export default function AdminMedia() {
   const closeModal = useCallback(() => setModal(null), []);
 
   const switchTab = (t) => setParams({ tab: t });
-  const onFilter = (e) => {
-    e.preventDefault();
-    const fd = formToObject(e.currentTarget);
-    const next = { tab };
-    Object.entries(fd).forEach(([key, v]) => { if (v) next[key] = v; });
-    setParams(next);
-  };
-  const anyFilter = q.q || q.tema || q.status || q.tahun || q.jenis;
+
+  /** Change a filter: always back to page 1, and no history entry per keystroke. */
+  const applyFilter = useCallback((patch) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([key, v]) => (v ? next.set(key, v) : next.delete(key)));
+    next.delete(pre + 'p');
+    setParams(next, { replace: true });
+  }, [params, setParams, pre]);
+
+  // The two tabs keep separate filter keys, so the draft resets on a switch.
+  const [draftQ, setDraftQ] = useDebouncedFilter(
+    q.q, (v) => applyFilter({ [pre + 'q']: v }), { resetKey: tab },
+  );
+
+  const STATUS_LABEL = { aktif: 'Aktif', draf: 'Draf', tidak_aktif: 'Tidak Aktif' };
+  const chips = chipsFrom([
+    { key: pre + 'q', value: q.q, label: `Cari: "${q.q}"` },
+    { key: pre + 'tema', value: q.tema },
+    { key: pre + 'tahun', value: q.tahun, label: `Tahun ${q.tahun}` },
+    { key: 'ljenis', value: q.jenis, label: JENIS[q.jenis] || q.jenis },
+    { key: pre + 'status', value: q.status, label: STATUS_LABEL[q.status] || q.status },
+  ]);
+  const anyFilter = chips.length > 0;
 
   return (
     <AdminLayout
@@ -245,35 +261,41 @@ export default function AdminMedia() {
               <div className="panel">
                 <div className="ph">
                   <h2><i className="ti ti-list"></i> {k ? 'Senarai Kenyataan Media' : 'Senarai Liputan Media'}</h2>
-                  <form className="filter-bar" onSubmit={onFilter} key={tab + JSON.stringify(q)}>
+                  <form className="filter-bar" onSubmit={(e) => e.preventDefault()}>
                     <div className="search-wrap"><i className="ti ti-search"></i>
-                      <input type="text" name={pre + 'q'} placeholder="Cari tajuk / sumber…" defaultValue={q.q} autoComplete="off" />
+                      <input
+                        type="search" placeholder="Cari tajuk / sumber…" autoComplete="off"
+                        value={draftQ} onChange={(e) => setDraftQ(e.target.value)}
+                      />
                     </div>
                     {(data?.temaOpts || []).length > 0 && (
-                      <select name={pre + 'tema'} className="fsel" defaultValue={q.tema}>
+                      <select className="fsel" value={q.tema} onChange={(e) => applyFilter({ [pre + 'tema']: e.target.value })}>
                         <option value="">Semua Tema</option>
                         {data.temaOpts.map((t) => <option key={t} value={t}>{t}</option>)}
                       </select>
                     )}
                     {(data?.tahunOpts || []).length > 0 && (
-                      <select name={pre + 'tahun'} className="fsel" defaultValue={q.tahun}>
+                      <select className="fsel" value={q.tahun} onChange={(e) => applyFilter({ [pre + 'tahun']: e.target.value })}>
                         <option value="">Semua Tahun</option>
                         {data.tahunOpts.map((t) => <option key={t} value={t}>{t}</option>)}
                       </select>
                     )}
                     {!k && (
-                      <select name="ljenis" className="fsel" defaultValue={q.jenis}>
+                      <select className="fsel" value={q.jenis} onChange={(e) => applyFilter({ ljenis: e.target.value })}>
                         <option value="">Semua Jenis</option>
                         {Object.entries(JENIS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                     )}
-                    <select name={pre + 'status'} className="fsel" defaultValue={q.status}>
+                    <select className="fsel" value={q.status} onChange={(e) => applyFilter({ [pre + 'status']: e.target.value })}>
                       <option value="">Semua Status</option>
                       <option value="aktif">Aktif</option><option value="draf">Draf</option><option value="tidak_aktif">Tidak Aktif</option>
                     </select>
-                    <button type="submit" className="btn btn-ghost btn-sm"><i className="ti ti-filter"></i> Tapis</button>
-                    {anyFilter && <a href={`?tab=${tab}`} className="btn btn-ghost btn-sm" onClick={(e) => { e.preventDefault(); setParams({ tab }); }}><i className="ti ti-x"></i> Set Semula</a>}
                   </form>
+                  <FilterChips
+                    chips={chips}
+                    onRemove={(c) => applyFilter({ [c.key]: '' })}
+                    onClear={() => setParams({ tab })}
+                  />
                 </div>
 
                 {data && data.list.length === 0 ? (

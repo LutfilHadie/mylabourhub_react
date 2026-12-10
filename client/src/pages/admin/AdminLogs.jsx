@@ -4,6 +4,7 @@ import { api, formToObject } from '../../api/client.js';
 import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { Modal, Pagination, dmy, fmtNum, hms } from '../../components/admin/ui.jsx';
+import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
 import css from './AdminLogs.css?inline';
 
 // Converted from admin/admin_logs.php (audit log + user management)
@@ -39,6 +40,19 @@ export default function AdminLogs() {
     Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k)));
     setParams(n);
   };
+  /** Change a log filter: always back to page 1, and no history entry per keystroke. */
+  const applyLogFilter = useCallback((patch) => {
+    const n = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k)));
+    n.delete('lp');
+    setParams(n, { replace: true });
+  }, [params, setParams]);
+
+  const [draftUser, setDraftUser] = useDebouncedFilter(lf.f_user, (v) => applyLogFilter({ f_user: v }));
+  const [draftUSearch, setDraftUSearch] = useDebouncedFilter(uSearch, (v) => {
+    setParams(v ? { tab: 'users', u_search: v } : { tab: 'users' }, { replace: true });
+  });
+
   const done = (res) => { setMsg({ type: 'ok', text: res.message }); setReload((r) => r + 1); };
   const closeAdd = useCallback(() => { setAddOpen(false); setAddError(''); }, []);
 
@@ -56,6 +70,14 @@ export default function AdminLogs() {
   };
 
   const allCats = logs?.allCategories || {};
+
+  const logChips = chipsFrom([
+    { key: 'f_action', value: lf.f_action },
+    { key: 'f_table', value: lf.f_table, label: allCats[lf.f_table]?.label ?? lf.f_table },
+    { key: 'f_user', value: lf.f_user, label: `Pentadbir: "${lf.f_user}"` },
+    { key: 'f_date_from', value: lf.f_date_from, label: `Dari ${lf.f_date_from}` },
+    { key: 'f_date_to', value: lf.f_date_to, label: `Hingga ${lf.f_date_to}` },
+  ]);
   const ac = logs?.actionCounts || {};
   const totalAll = Object.values(ac).reduce((a, b) => a + b, 0);
   const chips = [
@@ -107,42 +129,40 @@ export default function AdminLogs() {
         <div className="panel">
           <div className="ph"><h2><i className="ti ti-filter"></i> Tapis Log</h2></div>
           <div className="pb">
-            <form
-              key={JSON.stringify(lf)}
-              onSubmit={(e) => { e.preventDefault(); const o = formToObject(e.currentTarget); setParams(Object.fromEntries(Object.entries({ tab: 'logs', ...o }).filter(([, v]) => v))); }}
-            >
+            <form onSubmit={(e) => e.preventDefault()}>
               <div className="filter-bar">
                 <div className="filter-group">
                   <label>Tindakan</label>
-                  <select name="f_action" className="filter-input" style={{ minWidth: '130px' }} defaultValue={lf.f_action}>
+                  <select className="filter-input" style={{ minWidth: '130px' }} value={lf.f_action} onChange={(e) => applyLogFilter({ f_action: e.target.value })}>
                     <option value="">Semua</option>
                     {(logs?.actionTypes || []).map((a) => <option key={a} value={a}>{a}</option>)}
                   </select>
                 </div>
                 <div className="filter-group">
                   <label>Modul</label>
-                  <select name="f_table" className="filter-input" style={{ minWidth: '160px' }} defaultValue={lf.f_table}>
+                  <select className="filter-input" style={{ minWidth: '160px' }} value={lf.f_table} onChange={(e) => applyLogFilter({ f_table: e.target.value })}>
                     <option value="">Semua</option>
                     {(logs?.tableNames || []).map((t) => <option key={t} value={t}>{allCats[t]?.label ?? t}</option>)}
                   </select>
                 </div>
                 <div className="filter-group">
                   <label>Pentadbir</label>
-                  <input type="text" name="f_user" className="filter-input" placeholder="Nama / e-mel..." defaultValue={lf.f_user} style={{ minWidth: '170px' }} />
+                  <input type="search" className="filter-input" placeholder="Nama / e-mel..." value={draftUser} onChange={(e) => setDraftUser(e.target.value)} style={{ minWidth: '170px' }} />
                 </div>
                 <div className="filter-group">
                   <label>Dari Tarikh</label>
-                  <input type="date" name="f_date_from" className="filter-input" defaultValue={lf.f_date_from} />
+                  <input type="date" className="filter-input" value={lf.f_date_from} onChange={(e) => applyLogFilter({ f_date_from: e.target.value })} />
                 </div>
                 <div className="filter-group">
                   <label>Hingga Tarikh</label>
-                  <input type="date" name="f_date_to" className="filter-input" defaultValue={lf.f_date_to} />
-                </div>
-                <div className="filter-actions">
-                  <button type="submit" className="btn btn-primary"><i className="ti ti-search"></i> Tapis</button>
-                  <a href="/admin/log" className="btn btn-ghost" onClick={(e) => { e.preventDefault(); setParams({}); }}><i className="ti ti-x"></i> Padam Tapisan</a>
+                  <input type="date" className="filter-input" value={lf.f_date_to} onChange={(e) => applyLogFilter({ f_date_to: e.target.value })} />
                 </div>
               </div>
+              <FilterChips
+                chips={logChips}
+                onRemove={(c) => applyLogFilter({ [c.key]: '' })}
+                onClear={() => setParams({ tab: 'logs' })}
+              />
             </form>
           </div>
         </div>
@@ -194,13 +214,19 @@ export default function AdminLogs() {
       <div className={'tab-panel' + (tab === 'users' ? ' active' : '')} id="tab-users">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <form
-            key={uSearch}
             style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
-            onSubmit={(e) => { e.preventDefault(); const v = formToObject(e.currentTarget).u_search; setParams(v ? { tab: 'users', u_search: v } : { tab: 'users' }); }}
+            onSubmit={(e) => e.preventDefault()}
           >
-            <input type="text" name="u_search" className="filter-input" placeholder="Cari nama, e-mel, agensi..." defaultValue={uSearch} style={{ minWidth: '240px' }} />
-            <button type="submit" className="btn btn-primary btn-sm"><i className="ti ti-search"></i> Cari</button>
-            {uSearch && <a href="?tab=users" className="btn btn-ghost btn-sm" onClick={(e) => { e.preventDefault(); setParams({ tab: 'users' }); }}><i className="ti ti-x"></i> Padam</a>}
+            <input
+              type="search" className="filter-input" placeholder="Cari nama, e-mel, agensi..."
+              value={draftUSearch} onChange={(e) => setDraftUSearch(e.target.value)}
+              style={{ minWidth: '240px' }}
+            />
+            {uSearch && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setParams({ tab: 'users' })}>
+                <i className="ti ti-x"></i> Padam
+              </button>
+            )}
           </form>
           <button className="btn btn-primary" onClick={() => setAddOpen(true)}><i className="ti ti-user-plus"></i> Tambah Admin</button>
         </div>

@@ -4,6 +4,7 @@ import { api, formToObject } from '../../api/client.js';
 import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { Alert, Modal, Pager, dmy, fmtNum } from '../../components/admin/ui.jsx';
+import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
 import css from './AdminTerms.css?inline';
 
 // Converted from admin/admin_terma.php
@@ -123,12 +124,23 @@ export default function AdminTerms() {
   const remove = async () => {
     try { done(await api.del(`/admin/terms/${modal.row.id_auto}`)); } catch (err) { setMsg({ type: 'err', text: err.message }); setModal(null); }
   };
-  const onFilter = (e) => {
-    e.preventDefault();
-    const o = formToObject(e.currentTarget);
-    setParams(Object.fromEntries(Object.entries(o).filter(([, v]) => v)));
-  };
-  const anyFilter = f.q || f.cat || f.status;
+  /** Change a filter: always back to page 1, and no history entry per keystroke. */
+  const applyFilter = useCallback((patch) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    next.delete('p');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
+  const [draftQ, setDraftQ] = useDebouncedFilter(f.q, (v) => applyFilter({ q: v }));
+
+  const STATUS_LABEL = { aktif: 'Aktif', draf: 'Draf', tidak_aktif: 'Tidak Aktif' };
+  const chips = chipsFrom([
+    { key: 'q', value: f.q, label: `Cari: "${f.q}"` },
+    { key: 'cat', value: f.cat },
+    { key: 'status', value: f.status, label: STATUS_LABEL[f.status] || f.status },
+  ]);
+  const anyFilter = chips.length > 0;
   const s = data?.stats || {};
   const offset = data ? (data.page - 1) * data.per : 0;
 
@@ -167,24 +179,30 @@ export default function AdminTerms() {
             <i className="ti ti-list"></i> Senarai Terma
             {anyFilter && <span className="badge b-amber" style={{ fontSize: '11px', marginLeft: '2px' }}>Ditapis</span>}
           </h2>
-          <form className="filter-bar" onSubmit={onFilter} key={JSON.stringify(f)}>
+          <form className="filter-bar" onSubmit={(e) => e.preventDefault()}>
             <div className="search-wrap">
               <i className="ti ti-search"></i>
-              <input type="text" name="q" placeholder="Cari istilah atau definisi…" defaultValue={f.q} autoComplete="off" />
+              <input
+                type="search" placeholder="Cari istilah atau definisi…" autoComplete="off"
+                value={draftQ} onChange={(e) => setDraftQ(e.target.value)}
+              />
             </div>
             {(data?.categories || []).length > 0 && (
-              <select name="cat" className="filter-select" defaultValue={f.cat}>
+              <select className="filter-select" value={f.cat} onChange={(e) => applyFilter({ cat: e.target.value })}>
                 <option value="">Semua Kategori</option>
                 {data.categories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             )}
-            <select name="status" className="filter-select" defaultValue={f.status}>
+            <select className="filter-select" value={f.status} onChange={(e) => applyFilter({ status: e.target.value })}>
               <option value="">Semua Status</option>
               <option value="aktif">Aktif</option><option value="draf">Draf</option><option value="tidak_aktif">Tidak Aktif</option>
             </select>
-            <button type="submit" className="btn btn-ghost btn-sm"><i className="ti ti-filter"></i> Tapis</button>
-            {anyFilter && <Link to="/admin/terma" className="btn btn-ghost btn-sm"><i className="ti ti-x"></i> Set Semula</Link>}
           </form>
+          <FilterChips
+            chips={chips}
+            onRemove={(c) => applyFilter({ [c.key]: '' })}
+            onClear={() => setParams({})}
+          />
         </div>
 
         {data && data.list.length === 0 ? (

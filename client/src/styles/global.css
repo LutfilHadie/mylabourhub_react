@@ -16,3 +16,19 @@
   color: #64748b;
   font-family: Inter, Arial, sans-serif;
 }
+
+/* ── Admin list filters ───────────────────────────────────────────────
+   Shared by the publications, media, terms and log pages, which each scope
+   their own stylesheet but all draw the same chip row. */
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.filter-chip{display:inline-flex;align-items:center;gap:6px;max-width:260px;padding:4px 8px 4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-family:var(--font);font-size:12px;line-height:1.5;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.filter-chip > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filter-chip i{font-size:13px;color:var(--muted);flex:none}
+.filter-chip:hover{border-color:var(--accent);background:rgba(59,130,246,.06)}
+.filter-chip:hover i{color:var(--accent)}
+.filter-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.filter-chip-clear{border-style:dashed;color:var(--muted)}
+.filter-chip-clear:hover{color:var(--accent)}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

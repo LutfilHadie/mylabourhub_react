@@ -5,6 +5,7 @@ import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import TagPicker from '../../components/admin/TagPicker.jsx';
 import { Alert, Modal, Pagination, dmy, fmtNum } from '../../components/admin/ui.jsx';
+import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
 import { thumbUrl } from '../../utils/publications.js';
 import css from './AdminPublications.css?inline';
 
@@ -481,24 +482,17 @@ export default function AdminPublications() {
     setParams(next, { replace: true });
   }, [params, setParams]);
 
-  // The search box is typed into locally and settles into the URL a moment
-  // later, so a request goes out per pause rather than per keystroke.
-  const [draftSearch, setDraftSearch] = useState(filters.s);
-  const appliedSearch = filters.s;
-  useEffect(() => { setDraftSearch(appliedSearch); }, [appliedSearch, tab]);
-  useEffect(() => {
-    if (draftSearch === appliedSearch) return undefined;
-    const id = setTimeout(() => applyFilter({ s: draftSearch }), 300);
-    return () => clearTimeout(id);
-  }, [draftSearch, appliedSearch, applyFilter]);
+  const [draftSearch, setDraftSearch] = useDebouncedFilter(
+    filters.s, (v) => applyFilter({ s: v }), { resetKey: tab },
+  );
 
   const STATUS_LABEL = { draft: 'Draft', publish: 'Publish', scheduled: 'Scheduled', archived: 'Archived' };
-  const activeFilters = [
-    filters.s && { key: 's', label: `Cari: "${filters.s}"` },
-    filters.f_year && { key: 'f_year', label: `Tahun ${filters.f_year}` },
-    filters.f_status && { key: 'f_status', label: STATUS_LABEL[filters.f_status] || filters.f_status },
-    filters.f_tema && { key: 'f_tema', label: filters.f_tema },
-  ].filter(Boolean);
+  const activeFilters = chipsFrom([
+    { key: 's', value: filters.s, label: `Cari: "${filters.s}"` },
+    { key: 'f_year', value: filters.f_year, label: `Tahun ${filters.f_year}` },
+    { key: 'f_status', value: filters.f_status, label: STATUS_LABEL[filters.f_status] || filters.f_status },
+    { key: 'f_tema', value: filters.f_tema },
+  ]);
 
   const closeModal = useCallback(() => setModal(null), []);
   const saved = (refresh) => (m) => {
@@ -635,26 +629,11 @@ export default function AdminPublications() {
                     </div>
                   </div>
 
-                  {activeFilters.length > 0 && (
-                    <div className="filter-chips">
-                      {activeFilters.map((f) => (
-                        <button
-                          key={f.key} type="button" className="filter-chip"
-                          onClick={() => applyFilter({ [f.key]: '' })}
-                          title={`Buang penapis: ${f.label}`}
-                        >
-                          <span>{f.label}</span>
-                          <i className="ti ti-x" aria-hidden="true"></i>
-                          <span className="sr-only">Buang penapis</span>
-                        </button>
-                      ))}
-                      {activeFilters.length > 1 && (
-                        <button type="button" className="filter-chip filter-chip-clear" onClick={() => setParams({ tab })}>
-                          Kosongkan semua
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  <FilterChips
+                    chips={activeFilters}
+                    onRemove={(c) => applyFilter({ [c.key]: '' })}
+                    onClear={() => setParams({ tab })}
+                  />
                 </form>
               </div>
             </div>
