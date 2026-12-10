@@ -473,11 +473,32 @@ export default function AdminPublications() {
     setParams(next);
   };
 
-  const onFilter = (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    setParams({ tab, ...Object.fromEntries([...fd.entries()].filter(([, v]) => v)) });
-  };
+  /** Change a filter: always back to page 1, and without a history entry per keystroke. */
+  const applyFilter = useCallback((patch) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    next.delete('p');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
+  // The search box is typed into locally and settles into the URL a moment
+  // later, so a request goes out per pause rather than per keystroke.
+  const [draftSearch, setDraftSearch] = useState(filters.s);
+  const appliedSearch = filters.s;
+  useEffect(() => { setDraftSearch(appliedSearch); }, [appliedSearch, tab]);
+  useEffect(() => {
+    if (draftSearch === appliedSearch) return undefined;
+    const id = setTimeout(() => applyFilter({ s: draftSearch }), 300);
+    return () => clearTimeout(id);
+  }, [draftSearch, appliedSearch, applyFilter]);
+
+  const STATUS_LABEL = { draft: 'Draft', publish: 'Publish', scheduled: 'Scheduled', archived: 'Archived' };
+  const activeFilters = [
+    filters.s && { key: 's', label: `Cari: "${filters.s}"` },
+    filters.f_year && { key: 'f_year', label: `Tahun ${filters.f_year}` },
+    filters.f_status && { key: 'f_status', label: STATUS_LABEL[filters.f_status] || filters.f_status },
+    filters.f_tema && { key: 'f_tema', label: filters.f_tema },
+  ].filter(Boolean);
 
   const closeModal = useCallback(() => setModal(null), []);
   const saved = (refresh) => (m) => {
@@ -567,22 +588,29 @@ export default function AdminPublications() {
 
             <div className="panel">
               <div className="pb" style={{ padding: '14px 18px' }}>
-                <form onSubmit={onFilter} key={tab + JSON.stringify(filters)}>
+                <form onSubmit={(e) => e.preventDefault()}>
                   <div className="filter-bar">
                     <div className="fg">
-                      <label>Cari</label>
-                      <input type="text" name="s" className="fi" placeholder="Tajuk rekod..." defaultValue={filters.s} style={{ minWidth: '200px' }} />
+                      <label htmlFor="pub-search">Cari</label>
+                      <input
+                        id="pub-search" type="search" className="fi" placeholder="Tajuk rekod..."
+                        value={draftSearch}
+                        onChange={(e) => setDraftSearch(e.target.value)}
+                        style={{ minWidth: '200px' }}
+                      />
                     </div>
                     <div className="fg">
-                      <label>Tahun</label>
-                      <select name="f_year" className="fi" style={{ minWidth: '100px' }} defaultValue={filters.f_year}>
+                      <label htmlFor="pub-year">Tahun</label>
+                      <select id="pub-year" className="fi" style={{ minWidth: '100px' }}
+                        value={filters.f_year} onChange={(e) => applyFilter({ f_year: e.target.value })}>
                         <option value="">Semua</option>
                         {(data?.years || []).map((y) => <option key={y} value={y}>{y}</option>)}
                       </select>
                     </div>
                     <div className="fg">
-                      <label>Status</label>
-                      <select name="f_status" className="fi" style={{ minWidth: '110px' }} defaultValue={filters.f_status}>
+                      <label htmlFor="pub-status">Status</label>
+                      <select id="pub-status" className="fi" style={{ minWidth: '110px' }}
+                        value={filters.f_status} onChange={(e) => applyFilter({ f_status: e.target.value })}>
                         <option value="">Semua</option>
                         <option value="draft">Draft</option>
                         <option value="publish">Publish</option>
@@ -592,21 +620,41 @@ export default function AdminPublications() {
                     </div>
                     {hasTheme && (data?.tabThemes || []).length > 0 && (
                       <div className="fg">
-                        <label>Tema</label>
-                        <select name="f_tema" className="fi" style={{ minWidth: '140px' }} defaultValue={filters.f_tema}>
+                        <label htmlFor="pub-tema">Tema</label>
+                        <select id="pub-tema" className="fi" style={{ minWidth: '140px' }}
+                          value={filters.f_tema} onChange={(e) => applyFilter({ f_tema: e.target.value })}>
                           <option value="">Semua Tema</option>
                           {data.tabThemes.map((tm) => <option key={tm} value={tm}>{tm}</option>)}
                         </select>
                       </div>
                     )}
-                    <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-end' }}>
-                      <button type="submit" className="btn btn-primary"><i className="ti ti-search"></i> Cari</button>
-                      <a href={`?tab=${tab}`} className="btn btn-ghost" onClick={(e) => { e.preventDefault(); setParams({ tab }); }}><i className="ti ti-x"></i> Reset</a>
-                    </div>
                     <div style={{ marginLeft: 'auto', alignSelf: 'flex-end' }}>
-                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{fmtNum(data?.total)} rekod ditemui</span>
+                      <span style={{ fontSize: '12px', color: 'var(--muted)' }} aria-live="polite">
+                        {fmtNum(data?.total)} rekod ditemui
+                      </span>
                     </div>
                   </div>
+
+                  {activeFilters.length > 0 && (
+                    <div className="filter-chips">
+                      {activeFilters.map((f) => (
+                        <button
+                          key={f.key} type="button" className="filter-chip"
+                          onClick={() => applyFilter({ [f.key]: '' })}
+                          title={`Buang penapis: ${f.label}`}
+                        >
+                          <span>{f.label}</span>
+                          <i className="ti ti-x" aria-hidden="true"></i>
+                          <span className="sr-only">Buang penapis</span>
+                        </button>
+                      ))}
+                      {activeFilters.length > 1 && (
+                        <button type="button" className="filter-chip filter-chip-clear" onClick={() => setParams({ tab })}>
+                          Kosongkan semua
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </form>
               </div>
             </div>
