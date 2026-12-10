@@ -5,9 +5,16 @@ import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { Alert, Modal, Pager, dmy, fmtNum } from '../../components/admin/ui.jsx';
 import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
+import { useRowSelection, SelectAllTick, RowTick, BulkBar, downloadCsv } from '../../components/admin/bulk.jsx';
 import css from './AdminTerms.css?inline';
 
 // Converted from admin/admin_terma.php
+
+const TERM_CSV_COLS = [
+  ['id_auto', 'ID'], ['term_ms', 'Istilah (BM)'], ['term_en', 'Istilah (EN)'],
+  ['definition_ms', 'Definisi (BM)'], ['definition_en', 'Definisi (EN)'],
+  ['category', 'Kategori'], ['status', 'Status'], ['publish_at', 'Tarikh Terbit'],
+];
 
 const STATUS = {
   aktif: { cls: 'b-green', icon: 'ti-circle-check', label: 'Aktif', next: 'tidak_aktif', nextLabel: 'Nyahaktif' },
@@ -141,8 +148,29 @@ export default function AdminTerms() {
     { key: 'status', value: f.status, label: STATUS_LABEL[f.status] || f.status },
   ]);
   const anyFilter = chips.length > 0;
+
+  // ── Bulk selection ────────────────────────────────────────────────────────
+  const { selected, toggle: toggleRow, setMany, clear: clearSelection } =
+    useRowSelection(`${page}|${f.q}|${f.cat}|${f.status}`);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  const runBulkStatus = async (value) => {
+    setBulkBusy(true);
+    try {
+      const res = await api.post('/admin/terms/bulk', { ids: [...selected], value });
+      setMsg({ type: res.changed ? 'ok' : 'err', text: res.message });
+      clearSelection();
+      setReload((r) => r + 1);
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
   const s = data?.stats || {};
   const offset = data ? (data.page - 1) * data.per : 0;
+  const pageIds = (data?.list || []).map((r) => r.id_auto);
+  const chosen = (data?.list || []).filter((r) => selected.has(r.id_auto));
 
   const metric = (to, active, bg, color, icon, num, label) => (
     <Link to={to} className={'metric-card' + (active ? ' mc-active' : '')}>
@@ -212,11 +240,25 @@ export default function AdminTerms() {
           </div>
         ) : (
           <>
+            <BulkBar count={chosen.length} onClear={clearSelection}>
+              <button type="button" className="btn btn-primary btn-sm" disabled={bulkBusy} onClick={() => runBulkStatus('aktif')}>
+                <i className="ti ti-circle-check"></i> Aktifkan
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy} onClick={() => runBulkStatus('draf')}>
+                <i className="ti ti-pencil"></i> Jadikan Draf
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy} onClick={() => runBulkStatus('tidak_aktif')}>
+                <i className="ti ti-eye-off"></i> Tidak Aktif
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy} onClick={() => downloadCsv(chosen, TERM_CSV_COLS, 'terma-teknikal')}>
+                <i className="ti ti-file-spreadsheet"></i> Eksport CSV
+              </button>
+            </BulkBar>
             <div style={{ overflowX: 'auto' }}>
               <table className="tbl">
                 <thead>
                   <tr>
-                    <th style={{ width: '44px' }}>#</th><th>Istilah</th><th>Definisi</th><th>Kategori</th><th>Status</th><th>Tarikh Terbit</th><th className="th-right">Tindakan</th>
+                    <th style={{ width: '32px' }}><SelectAllTick ids={pageIds} selected={selected} setMany={setMany} /></th><th style={{ width: '44px' }}>#</th><th>Istilah</th><th>Definisi</th><th>Kategori</th><th>Status</th><th>Tarikh Terbit</th><th className="th-right">Tindakan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -225,7 +267,8 @@ export default function AdminTerms() {
                     const pub = t.publish_at || t.released_date;
                     const open = !!expanded[t.id_auto];
                     return (
-                      <tr key={t.id_auto}>
+                      <tr key={t.id_auto} className={selected.has(t.id_auto) ? 'row-selected' : undefined}>
+                        <td><RowTick id={t.id_auto} selected={selected} toggle={toggleRow} label={`Pilih ${t.term_ms}`} /></td>
                         <td style={{ color: 'var(--muted)', fontSize: '12px' }}>{offset + i + 1}</td>
                         <td style={{ minWidth: '150px' }}>
                           <div className="term-ms">{t.term_ms}</div>

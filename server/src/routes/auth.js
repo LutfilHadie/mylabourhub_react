@@ -15,7 +15,7 @@ const publicUser = (u) => u && ({
   id: u.id,
   name: u.fullname,
   email: u.email,
-  role: u.role || 'admin',
+  role: u.role || 'user', // never fall back to a privileged role
 });
 
 // ── login.php ───────────────────────────────────────────────────────────────

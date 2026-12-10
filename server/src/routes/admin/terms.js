@@ -4,6 +4,7 @@ import { q, one, exec } from '../../db.js';
 import { ah, HttpError, str, int, orNull, page as pageOf, oneOf, likeEscape } from '../../utils/http.js';
 import { logActivity } from '../../utils/activityLog.js';
 import { CONTENT_STATUSES } from '../../config.js';
+import { parseBulkIds, loadBulkRows, applyBulkColumn } from './bulk.js';
 
 const router = express.Router();
 const PER = 15;
@@ -87,6 +88,19 @@ router.delete('/terms/:id', ah(async (req, res) => {
   await exec('DELETE FROM terma_teknikal WHERE id_auto = ?', [id]);
   await logActivity(req.session.user.id, 'PADAM', 'terma_teknikal', id, `Padam terma: ${row?.term_ms ?? `#${id}`}`);
   res.json({ success: true, message: 'Terma berjaya dipadam.' });
+}));
+
+// ── TINDAKAN PUKAL ──────────────────────────────────────────────────────────
+router.post('/terms/bulk', ah(async (req, res) => {
+  const ids = parseBulkIds(req.body?.ids);
+  const value = oneOf(str(req.body?.value), CONTENT_STATUSES, '');
+  if (!value) throw new HttpError(400, 'Status tidak sah.');
+
+  const rows = await loadBulkRows({ table: 'terma_teknikal', ids, columns: ['id_auto', 'term_ms', 'status'] });
+  res.json(await applyBulkColumn({
+    table: 'terma_teknikal', logName: 'terma_teknikal', rows, column: 'status', value,
+    titleOf: (r) => r.term_ms, userId: req.session.user.id, label: `Status → ${value}`,
+  }));
 }));
 
 export default router;

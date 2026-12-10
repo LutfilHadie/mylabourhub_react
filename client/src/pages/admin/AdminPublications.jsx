@@ -6,48 +6,18 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import TagPicker from '../../components/admin/TagPicker.jsx';
 import { Alert, Modal, Pagination, dmy, fmtNum } from '../../components/admin/ui.jsx';
 import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
+import { useRowSelection, SelectAllTick, RowTick, BulkBar, downloadCsv } from '../../components/admin/bulk.jsx';
 import { thumbUrl } from '../../utils/publications.js';
 import css from './AdminPublications.css?inline';
 
 // Converted from admin/admin_penerbitan.php
 
-/**
- * Export the chosen rows as CSV.
- *
- * Every field is quoted, and one that opens with a formula character gets a
- * leading apostrophe: a title starting with "=" or "+" is otherwise evaluated
- * as a formula when the file is opened in Excel. The BOM is there so Excel
- * reads the file as UTF-8 rather than guessing a local codepage.
- */
-const CSV_COLS = [
+const PUB_CSV_COLS = [
   ['id_auto', 'ID'], ['title_ms', 'Tajuk (BM)'], ['title_en', 'Tajuk (EN)'],
   ['year', 'Tahun'], ['theme', 'Tema'], ['frequency', 'Kekerapan'],
   ['status', 'Status'], ['released_date', 'Tarikh Edaran'],
   ['url_ms', 'URL (BM)'], ['url_en', 'URL (EN)'],
 ];
-
-const csvCell = (v) => {
-  const t = v === null || v === undefined ? '' : String(v);
-  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
-
-function downloadCsv(rows, table) {
-  const body = [
-    CSV_COLS.map(([, head]) => csvCell(head)).join(','),
-    ...rows.map((r) => CSV_COLS.map(([key]) => csvCell(r[key])).join(',')),
-  ].join('\r\n');
-
-  const url = URL.createObjectURL(new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8;' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${table}-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
 
 const MONTHS_FULL = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogs', 'Sep', 'Okt', 'Nov', 'Dis'];
@@ -533,21 +503,10 @@ export default function AdminPublications() {
   ]);
 
   // ── Bulk selection ────────────────────────────────────────────────────────
-  // Scoped to the rows on screen: it clears whenever the visible set changes,
-  // so the count in the action bar always refers to records the reader can see
-  // rather than to something selected three pages ago.
-  const [selected, setSelected] = useState(() => new Set());
+  const { selected, toggle: toggleOne, setMany, clear: clearSelection } =
+    useRowSelection(`${tab}|${page}|${filters.s}|${filters.f_year}|${filters.f_status}|${filters.f_tema}`);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmBulk, setConfirmBulk] = useState(null);
-  useEffect(() => {
-    setSelected(new Set());
-  }, [tab, page, filters.s, filters.f_year, filters.f_status, filters.f_tema]);
-
-  const toggleOne = (id) => setSelected((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
 
   const runBulk = async (action, value, refresh) => {
     setBulkBusy(true);
@@ -556,7 +515,7 @@ export default function AdminPublications() {
         ids: [...selected], action, value,
       });
       setMsg({ type: res.changed ? 'ok' : 'err', text: res.message });
-      setSelected(new Set());
+      clearSelection();
       setReload((r) => r + 1);
       refresh?.();
     } catch (err) {
@@ -609,16 +568,10 @@ export default function AdminPublications() {
         const isDual = flags?.HAS_THUMB_DUAL.includes(tab);
         const anyFilter = filters.s || filters.f_year || filters.f_status || filters.f_tema;
         const records = data?.records || [];
-        const selectable = records.filter((r) => isSuper || (hasTheme && (r.theme ?? '') === managedTheme));
-        const allOnPage = selectable.length > 0 && selectable.every((r) => selected.has(r.id_auto));
-        const someOnPage = selectable.some((r) => selected.has(r.id_auto));
+        const selectableIds = records
+          .filter((r) => isSuper || (hasTheme && (r.theme ?? '') === managedTheme))
+          .map((r) => r.id_auto);
         const chosen = records.filter((r) => selected.has(r.id_auto));
-        const toggleAll = () => setSelected((prev) => {
-          const next = new Set(prev);
-          if (allOnPage) selectable.forEach((r) => next.delete(r.id_auto));
-          else selectable.forEach((r) => next.add(r.id_auto));
-          return next;
-        });
 
         return (
           <>
@@ -729,45 +682,37 @@ export default function AdminPublications() {
                 </div>
               </div>
 
-              {chosen.length > 0 && (
-                <div className="bulk-bar">
-                  <strong>{chosen.length} dipilih</strong>
-                  <span className="bulk-sep" aria-hidden="true"></span>
-                  <button type="button" className="btn btn-primary btn-sm" disabled={bulkBusy}
-                    onClick={() => setConfirmBulk({ action: 'status', value: 'publish', label: 'Terbitkan' })}>
-                    <i className="ti ti-cloud-upload"></i> Terbit
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
-                    onClick={() => setConfirmBulk({ action: 'status', value: 'draft', label: 'Jadikan draf' })}>
-                    <i className="ti ti-pencil"></i> Jadikan Draf
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
-                    onClick={() => setConfirmBulk({ action: 'status', value: 'archived', label: 'Arkibkan' })}>
-                    <i className="ti ti-archive"></i> Arkib
-                  </button>
-                  {isSuper && hasTheme && (meta?.allThemes || []).length > 0 && (
-                    <select
-                      className="fi bulk-theme" value="" disabled={bulkBusy}
-                      aria-label="Tukar tema bagi rekod dipilih"
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v) setConfirmBulk({ action: 'theme', value: v, label: `Tukar tema ke "${v}"` });
-                      }}
-                    >
-                      <option value="">Tukar tema…</option>
-                      {meta.allThemes.map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  )}
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
-                    onClick={() => downloadCsv(chosen, tab)}>
-                    <i className="ti ti-file-spreadsheet"></i> Eksport CSV
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm bulk-cancel" disabled={bulkBusy}
-                    onClick={() => setSelected(new Set())}>
-                    Batal pilihan
-                  </button>
-                </div>
-              )}
+              <BulkBar count={chosen.length} onClear={clearSelection}>
+                <button type="button" className="btn btn-primary btn-sm" disabled={bulkBusy}
+                  onClick={() => setConfirmBulk({ action: 'status', value: 'publish', label: 'Terbitkan' })}>
+                  <i className="ti ti-cloud-upload"></i> Terbit
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                  onClick={() => setConfirmBulk({ action: 'status', value: 'draft', label: 'Jadikan draf' })}>
+                  <i className="ti ti-pencil"></i> Jadikan Draf
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                  onClick={() => setConfirmBulk({ action: 'status', value: 'archived', label: 'Arkibkan' })}>
+                  <i className="ti ti-archive"></i> Arkib
+                </button>
+                {isSuper && hasTheme && (meta?.allThemes || []).length > 0 && (
+                  <select
+                    className="fi bulk-theme" value="" disabled={bulkBusy}
+                    aria-label="Tukar tema bagi rekod dipilih"
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v) setConfirmBulk({ action: 'theme', value: v, label: `Tukar tema ke "${v}"` });
+                    }}
+                  >
+                    <option value="">Tukar tema…</option>
+                    {meta.allThemes.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                )}
+                <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                  onClick={() => downloadCsv(chosen, PUB_CSV_COLS, tab)}>
+                  <i className="ti ti-file-spreadsheet"></i> Eksport CSV
+                </button>
+              </BulkBar>
 
               <div style={{ overflowX: 'auto' }}>
                 {data && records.length === 0 ? (
@@ -785,14 +730,7 @@ export default function AdminPublications() {
                     <thead>
                       <tr>
                         <th style={{ width: '32px' }}>
-                          <input
-                            type="checkbox" className="row-tick"
-                            checked={allOnPage}
-                            ref={(el) => { if (el) el.indeterminate = !allOnPage && someOnPage; }}
-                            disabled={selectable.length === 0}
-                            onChange={toggleAll}
-                            aria-label="Pilih semua rekod di halaman ini"
-                          />
+                          <SelectAllTick ids={selectableIds} selected={selected} setMany={setMany} />
                         </th>
                         {showThumb && <th>Cover</th>}
                         <th>ID</th>
@@ -815,12 +753,10 @@ export default function AdminPublications() {
                         return (
                           <tr key={rec.id_auto} className={selected.has(rec.id_auto) ? 'row-selected' : undefined}>
                             <td>
-                              <input
-                                type="checkbox" className="row-tick"
-                                checked={selected.has(rec.id_auto)}
+                              <RowTick
+                                id={rec.id_auto} selected={selected} toggle={toggleOne}
                                 disabled={!canManage}
-                                onChange={() => toggleOne(rec.id_auto)}
-                                aria-label={`Pilih ${rec.title_ms}`}
+                                label={`Pilih ${rec.title_ms}`}
                                 title={canManage ? undefined : `Hanya rekod bertema "${managedTheme}" boleh diurus oleh akaun Admin.`}
                               />
                             </td>

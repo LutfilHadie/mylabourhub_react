@@ -5,6 +5,7 @@ import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { Alert, Modal, Pager, dmy, fmtNum } from '../../components/admin/ui.jsx';
 import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
+import { useRowSelection, SelectAllTick, RowTick, BulkBar, downloadCsv } from '../../components/admin/bulk.jsx';
 import css from './AdminMedia.css?inline';
 
 // Converted from admin/admin_media.php (Kenyataan Media + Liputan Media)
@@ -16,6 +17,11 @@ const STATUS = {
   tidak_aktif: { cls: 'b-red', label: 'Tidak Aktif', icon: 'ti-eye-off', next: 'aktif' },
   draf: { cls: 'b-amber', label: 'Draf', icon: 'ti-pencil', next: 'aktif' },
 };
+const MEDIA_CSV_COLS = [
+  ['id_auto', 'ID'], ['tajuk', 'Tajuk'], ['sumber', 'Sumber'], ['tema', 'Tema'],
+  ['tahun', 'Tahun'], ['status', 'Status'], ['tarikh_keluar', 'Tarikh Keluar'], ['link', 'Pautan'],
+];
+
 const JENIS = { akhbar: 'Akhbar', portal: 'Portal', tv: 'TV', radio: 'Radio', majalah: 'Majalah', lain: 'Lain' };
 const JENIS_FULL = { ...JENIS, lain: 'Lain-lain' };
 const JENIS_ICON = { akhbar: 'newspaper', portal: 'world-www', tv: 'device-tv', radio: 'broadcast', majalah: 'book', lain: 'dots' };
@@ -177,6 +183,28 @@ export default function AdminMedia() {
   ]);
   const anyFilter = chips.length > 0;
 
+  // ── Bulk selection ────────────────────────────────────────────────────────
+  const { selected, toggle, setMany, clear: clearSelection } =
+    useRowSelection(`${tab}|${page}|${q.q}|${q.tema}|${q.tahun}|${q.jenis}|${q.status}`);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const pageIds = (data?.list || []).map((r) => r.id_auto);
+  const chosen = (data?.list || []).filter((r) => selected.has(r.id_auto));
+
+  const runBulkStatus = async (value, label, refreshList) => {
+    setBulkBusy(true);
+    try {
+      const res = await api.post(`/admin/media/${encodeURIComponent(tab)}/bulk`, { ids: [...selected], value });
+      setMsg({ type: res.changed ? 'ok' : 'err', text: res.message });
+      clearSelection();
+      setReload((r) => r + 1);
+      refreshList?.();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <AdminLayout
       title={<>Media &amp; Kenyataan</>}
@@ -304,18 +332,38 @@ export default function AdminMedia() {
                     <p>{anyFilter ? 'Tiada rekod ditemui.' : (k ? 'Belum ada kenyataan media. Tambah rekod pertama!' : 'Belum ada liputan media. Tambah rekod pertama!')}</p>
                   </div>
                 ) : (
+                  <>
+                  <BulkBar count={chosen.length} onClear={clearSelection}>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={bulkBusy}
+                      onClick={() => runBulkStatus('aktif', 'Aktifkan', refresh)}>
+                      <i className="ti ti-circle-check"></i> Aktifkan
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                      onClick={() => runBulkStatus('draf', 'Jadikan draf', refresh)}>
+                      <i className="ti ti-pencil"></i> Jadikan Draf
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                      onClick={() => runBulkStatus('tidak_aktif', 'Nyahaktifkan', refresh)}>
+                      <i className="ti ti-eye-off"></i> Tidak Aktif
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                      onClick={() => downloadCsv(chosen, MEDIA_CSV_COLS, tab === 'kenyataan' ? 'kenyataan-media' : 'liputan-media')}>
+                      <i className="ti ti-file-spreadsheet"></i> Eksport CSV
+                    </button>
+                  </BulkBar>
                   <div style={{ overflowX: 'auto' }}>
                     <table className="tbl">
                       <thead>
                         {k ? (
-                          <tr><th>#</th><th>Tajuk &amp; Sumber</th><th>Tema</th><th>Tahun</th><th>Tarikh Keluar</th><th>Status</th><th>Paparan</th><th className="tr">Tindakan</th></tr>
+                          <tr><th style={{ width: '32px' }}><SelectAllTick ids={pageIds} selected={selected} setMany={setMany} /></th><th>#</th><th>Tajuk &amp; Sumber</th><th>Tema</th><th>Tahun</th><th>Tarikh Keluar</th><th>Status</th><th>Paparan</th><th className="tr">Tindakan</th></tr>
                         ) : (
-                          <tr><th>#</th><th>Tajuk &amp; Sumber</th><th>Tema</th><th>Jenis</th><th>Sentimen</th><th>Tahun</th><th style={{ textAlign: 'center' }}>Kekerapan</th><th>Status</th><th className="tr">Tindakan</th></tr>
+                          <tr><th style={{ width: '32px' }}><SelectAllTick ids={pageIds} selected={selected} setMany={setMany} /></th><th>#</th><th>Tajuk &amp; Sumber</th><th>Tema</th><th>Jenis</th><th>Sentimen</th><th>Tahun</th><th style={{ textAlign: 'center' }}>Kekerapan</th><th>Status</th><th className="tr">Tindakan</th></tr>
                         )}
                       </thead>
                       <tbody>
                         {(data?.list || []).map((row, i) => (
-                          <tr key={row.id_auto}>
+                          <tr key={row.id_auto} className={selected.has(row.id_auto) ? 'row-selected' : undefined}>
+                            <td><RowTick id={row.id_auto} selected={selected} toggle={toggle} label={`Pilih ${row.tajuk}`} /></td>
                             <td className="vmd" style={{ color: 'var(--muted)', fontSize: '12px' }}>{offset + i + 1}</td>
                             <td style={{ minWidth: '220px', maxWidth: '320px' }}>
                               <div className="cell-tajuk">{row.tajuk}</div>
@@ -362,6 +410,7 @@ export default function AdminMedia() {
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
 
                 {data && data.total > 0 && (

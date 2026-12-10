@@ -9,6 +9,7 @@ import {
   MANAGED_THEME, FREQ_OPTIONS, PUB_STATUSES, isSuperadmin,
 } from '../../config.js';
 import { categoryStats } from './common.js';
+import { parseBulkIds, loadBulkRows, applyBulkColumn } from './bulk.js';
 
 const router = express.Router();
 const LIMIT = 20;
@@ -287,25 +288,18 @@ router.delete('/publications/:table/:id', ah(async (req, res) => {
  * account may manage. Checking only the first would let an admin publish
  * records belonging to another theme by selecting them alongside their own.
  */
-const BULK_MAX = 200;
-
 router.post('/publications/:table/bulk', ah(async (req, res) => {
   const table = checkTable(req.params.table);
   const user = req.session.user;
   const action = oneOf(str(req.body.action), ['status', 'theme'], '');
   if (!action) throw new HttpError(400, 'Tindakan tidak sah.');
 
-  const ids = [...new Set([].concat(req.body.ids ?? []).map((x) => int(x)).filter((x) => x > 0))];
-  if (!ids.length) throw new HttpError(400, 'Tiada rekod dipilih.');
-  if (ids.length > BULK_MAX) throw new HttpError(400, `Maksimum ${BULK_MAX} rekod setiap kali.`);
-
+  const ids = parseBulkIds(req.body.ids);
   const themed = HAS_THEME.includes(table);
-  const ph = ids.map(() => '?').join(',');
-  const rows = await q(
-    `SELECT id_auto, title_ms, status${themed ? ', theme' : ''} FROM ${ident(table)} WHERE id_auto IN (${ph})`,
-    ids,
-  );
-  if (rows.length !== ids.length) throw new HttpError(400, 'Sebahagian rekod tidak ditemui.');
+  const rows = await loadBulkRows({
+    table: ident(table), ids,
+    columns: ['id_auto', 'title_ms', 'status', ...(themed ? ['theme'] : [])].map(ident),
+  });
 
   if (!isSuperadmin(user)) {
     const outside = themed ? rows.filter((r) => r.theme !== MANAGED_THEME) : rows;
@@ -330,29 +324,10 @@ router.post('/publications/:table/bulk', ah(async (req, res) => {
     label = `Tema → ${value}`;
   }
 
-  // Records already holding the target value are left alone, so the count
-  // reported back is what actually changed and the log has no empty entries.
-  const changed = rows.filter((r) => String(r[column] ?? '') !== value);
-
-  await withTransaction(async (conn) => {
-    for (const row of changed) {
-      await exec(
-        `UPDATE ${ident(table)} SET ${ident(column)} = ? WHERE id_auto = ?`,
-        [value, row.id_auto], conn,
-      );
-      await logActivity(user.id, 'KEMASKINI', table, row.id_auto, `Pukal — ${label}: ${row.title_ms}`, conn);
-    }
-  });
-
-  const skipped = rows.length - changed.length;
-  res.json({
-    success: true,
-    changed: changed.length,
-    skipped,
-    message: changed.length
-      ? `${changed.length} rekod dikemaskini (${label}).${skipped ? ` ${skipped} sudah berada pada nilai tersebut.` : ''}`
-      : 'Tiada perubahan — semua rekod sudah berada pada nilai tersebut.',
-  });
+  res.json(await applyBulkColumn({
+    table: ident(table), logName: table, rows, column: ident(column), value,
+    titleOf: (r) => r.title_ms, userId: user.id, label,
+  }));
 }));
 
 export default router;

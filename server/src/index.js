@@ -7,7 +7,7 @@ import MySQLStoreFactory from 'express-mysql-session';
 import { pool, isPostgres } from './db.js';
 import { ASSETS_DIR } from './utils/uploads.js';
 import * as storage from './storage/index.js';
-import { requireAuth } from './middleware/auth.js';
+import { requireAuth, requireAdmin } from './middleware/auth.js';
 import publicRoutes from './routes/public.js';
 import authRoutes from './routes/auth.js';
 import dashboardRoutes from './routes/admin/dashboard.js';
@@ -64,7 +64,7 @@ app.use(session({
 app.use('/api', publicRoutes);
 app.use('/api/auth', authRoutes);
 const admin = express.Router();
-admin.use(requireAuth);
+admin.use(requireAuth, requireAdmin);
 admin.use(dashboardRoutes, publicationRoutes, mediaRoutes, termRoutes, tagRoutes, userRoutes, analysisRoutes);
 app.use('/api/admin', admin);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
