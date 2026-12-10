@@ -11,6 +11,44 @@ import css from './AdminPublications.css?inline';
 
 // Converted from admin/admin_penerbitan.php
 
+/**
+ * Export the chosen rows as CSV.
+ *
+ * Every field is quoted, and one that opens with a formula character gets a
+ * leading apostrophe: a title starting with "=" or "+" is otherwise evaluated
+ * as a formula when the file is opened in Excel. The BOM is there so Excel
+ * reads the file as UTF-8 rather than guessing a local codepage.
+ */
+const CSV_COLS = [
+  ['id_auto', 'ID'], ['title_ms', 'Tajuk (BM)'], ['title_en', 'Tajuk (EN)'],
+  ['year', 'Tahun'], ['theme', 'Tema'], ['frequency', 'Kekerapan'],
+  ['status', 'Status'], ['released_date', 'Tarikh Edaran'],
+  ['url_ms', 'URL (BM)'], ['url_en', 'URL (EN)'],
+];
+
+const csvCell = (v) => {
+  const t = v === null || v === undefined ? '' : String(v);
+  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+function downloadCsv(rows, table) {
+  const body = [
+    CSV_COLS.map(([, head]) => csvCell(head)).join(','),
+    ...rows.map((r) => CSV_COLS.map(([key]) => csvCell(r[key])).join(',')),
+  ].join('\r\n');
+
+  const url = URL.createObjectURL(new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${table}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+
 const MONTHS_FULL = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogs', 'Sep', 'Okt', 'Nov', 'Dis'];
 const YEARS = (() => { const out = []; for (let y = new Date().getFullYear(); y >= 2010; y--) out.push(y); return out; })();
@@ -494,6 +532,41 @@ export default function AdminPublications() {
     { key: 'f_tema', value: filters.f_tema },
   ]);
 
+  // ── Bulk selection ────────────────────────────────────────────────────────
+  // Scoped to the rows on screen: it clears whenever the visible set changes,
+  // so the count in the action bar always refers to records the reader can see
+  // rather than to something selected three pages ago.
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulk, setConfirmBulk] = useState(null);
+  useEffect(() => {
+    setSelected(new Set());
+  }, [tab, page, filters.s, filters.f_year, filters.f_status, filters.f_tema]);
+
+  const toggleOne = (id) => setSelected((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  const runBulk = async (action, value, refresh) => {
+    setBulkBusy(true);
+    try {
+      const res = await api.post(`/admin/publications/${encodeURIComponent(tab)}/bulk`, {
+        ids: [...selected], action, value,
+      });
+      setMsg({ type: res.changed ? 'ok' : 'err', text: res.message });
+      setSelected(new Set());
+      setReload((r) => r + 1);
+      refresh?.();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBulkBusy(false);
+      setConfirmBulk(null);
+    }
+  };
+
   const closeModal = useCallback(() => setModal(null), []);
   const saved = (refresh) => (m) => {
     setModal(null);
@@ -536,6 +609,16 @@ export default function AdminPublications() {
         const isDual = flags?.HAS_THUMB_DUAL.includes(tab);
         const anyFilter = filters.s || filters.f_year || filters.f_status || filters.f_tema;
         const records = data?.records || [];
+        const selectable = records.filter((r) => isSuper || (hasTheme && (r.theme ?? '') === managedTheme));
+        const allOnPage = selectable.length > 0 && selectable.every((r) => selected.has(r.id_auto));
+        const someOnPage = selectable.some((r) => selected.has(r.id_auto));
+        const chosen = records.filter((r) => selected.has(r.id_auto));
+        const toggleAll = () => setSelected((prev) => {
+          const next = new Set(prev);
+          if (allOnPage) selectable.forEach((r) => next.delete(r.id_auto));
+          else selectable.forEach((r) => next.add(r.id_auto));
+          return next;
+        });
 
         return (
           <>
@@ -645,6 +728,47 @@ export default function AdminPublications() {
                   <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Halaman {data?.page ?? page}/{data?.pages ?? 1}</span>
                 </div>
               </div>
+
+              {chosen.length > 0 && (
+                <div className="bulk-bar">
+                  <strong>{chosen.length} dipilih</strong>
+                  <span className="bulk-sep" aria-hidden="true"></span>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={bulkBusy}
+                    onClick={() => setConfirmBulk({ action: 'status', value: 'publish', label: 'Terbitkan' })}>
+                    <i className="ti ti-cloud-upload"></i> Terbit
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                    onClick={() => setConfirmBulk({ action: 'status', value: 'draft', label: 'Jadikan draf' })}>
+                    <i className="ti ti-pencil"></i> Jadikan Draf
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                    onClick={() => setConfirmBulk({ action: 'status', value: 'archived', label: 'Arkibkan' })}>
+                    <i className="ti ti-archive"></i> Arkib
+                  </button>
+                  {isSuper && hasTheme && (meta?.allThemes || []).length > 0 && (
+                    <select
+                      className="fi bulk-theme" value="" disabled={bulkBusy}
+                      aria-label="Tukar tema bagi rekod dipilih"
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v) setConfirmBulk({ action: 'theme', value: v, label: `Tukar tema ke "${v}"` });
+                      }}
+                    >
+                      <option value="">Tukar tema…</option>
+                      {meta.allThemes.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  )}
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={bulkBusy}
+                    onClick={() => downloadCsv(chosen, tab)}>
+                    <i className="ti ti-file-spreadsheet"></i> Eksport CSV
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm bulk-cancel" disabled={bulkBusy}
+                    onClick={() => setSelected(new Set())}>
+                    Batal pilihan
+                  </button>
+                </div>
+              )}
+
               <div style={{ overflowX: 'auto' }}>
                 {data && records.length === 0 ? (
                   <div className="empty">
@@ -660,6 +784,16 @@ export default function AdminPublications() {
                   <table className="tbl">
                     <thead>
                       <tr>
+                        <th style={{ width: '32px' }}>
+                          <input
+                            type="checkbox" className="row-tick"
+                            checked={allOnPage}
+                            ref={(el) => { if (el) el.indeterminate = !allOnPage && someOnPage; }}
+                            disabled={selectable.length === 0}
+                            onChange={toggleAll}
+                            aria-label="Pilih semua rekod di halaman ini"
+                          />
+                        </th>
                         {showThumb && <th>Cover</th>}
                         <th>ID</th>
                         <th>Tajuk (BM)</th>
@@ -679,7 +813,17 @@ export default function AdminPublications() {
                         const canManage = isSuper || (hasTheme && (rec.theme ?? '') === managedTheme);
                         const rd = rec.released_date && !String(rec.released_date).startsWith('0000') ? rec.released_date : null;
                         return (
-                          <tr key={rec.id_auto}>
+                          <tr key={rec.id_auto} className={selected.has(rec.id_auto) ? 'row-selected' : undefined}>
+                            <td>
+                              <input
+                                type="checkbox" className="row-tick"
+                                checked={selected.has(rec.id_auto)}
+                                disabled={!canManage}
+                                onChange={() => toggleOne(rec.id_auto)}
+                                aria-label={`Pilih ${rec.title_ms}`}
+                                title={canManage ? undefined : `Hanya rekod bertema "${managedTheme}" boleh diurus oleh akaun Admin.`}
+                              />
+                            </td>
                             {showThumb && (
                               <td>
                                 {isDual ? (
@@ -774,6 +918,43 @@ export default function AdminPublications() {
             </div>
 
             {/* Modals — closing on backdrop click was disabled on purpose in the PHP version */}
+            <Modal open={!!confirmBulk} onClose={() => setConfirmBulk(null)} id="modal-bulk">
+              {confirmBulk && (
+                <>
+                  <div className="modal-head">
+                    <h3><i className="ti ti-stack-2"></i> Sahkan tindakan pukal</h3>
+                  </div>
+                  <div className="modal-body">
+                    <p>
+                      <strong>{confirmBulk.label}</strong> bagi <strong>{chosen.length} rekod</strong> dalam{' '}
+                      <strong>{info.label}</strong>?
+                    </p>
+                    <ul className="bulk-preview">
+                      {chosen.slice(0, 6).map((r) => (
+                        <li key={r.id_auto}>
+                          <span className="bulk-preview-id">#{r.id_auto}</span> {r.title_ms}
+                        </li>
+                      ))}
+                      {chosen.length > 6 && <li className="bulk-preview-more">…dan {chosen.length - 6} rekod lagi</li>}
+                    </ul>
+                    {confirmBulk.value === 'publish' && (
+                      <p className="bulk-warn">
+                        <i className="ti ti-alert-triangle"></i> Rekod yang diterbitkan akan kelihatan di laman awam.
+                      </p>
+                    )}
+                  </div>
+                  <div className="modal-foot">
+                    <button type="button" className="btn btn-ghost" onClick={() => setConfirmBulk(null)} disabled={bulkBusy}>Batal</button>
+                    <button
+                      type="button" className="btn btn-primary" disabled={bulkBusy}
+                      onClick={() => runBulk(confirmBulk.action, confirmBulk.value, refresh)}
+                    >
+                      <i className="ti ti-check"></i> {bulkBusy ? 'Memproses…' : confirmBulk.label}
+                    </button>
+                  </div>
+                </>
+              )}
+            </Modal>
             <Modal open={modal?.kind === 'add'} onClose={closeModal} closeOnBackdrop={false} id="modal-tambah">
               {meta && <AddForm meta={meta} isSuper={isSuper} managedTheme={managedTheme} onClose={closeModal} onSaved={saved(refresh)} />}
             </Modal>

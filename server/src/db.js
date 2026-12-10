@@ -144,6 +144,46 @@ export async function exec(sql, params = [], conn = pool) {
   };
 }
 
+/**
+ * Run `fn` inside a transaction, on either engine.
+ *
+ * The two drivers differ here in a way the rest of this file hides: a mysql2
+ * pool hands out connections carrying their own beginTransaction/commit/
+ * rollback, while a pg pool hands out clients that take BEGIN/COMMIT/ROLLBACK
+ * as ordinary statements and have no such methods at all. What `fn` receives
+ * is accepted by q/one/exec as their `conn`, so callers read the same on both.
+ */
+export async function withTransaction(fn) {
+  if (isPostgres) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const out = await fn(client);
+      await client.query('COMMIT');
+      return out;
+    } catch (err) {
+      // A rollback can itself fail if the connection is already gone; the
+      // original error is the one worth reporting.
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const out = await fn(conn);
+    await conn.commit();
+    return out;
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 /** Backtick-quote an identifier that has already been checked against a whitelist. */
 export const ident = isPostgres ? quoteIdent : (name) => '`' + String(name).replace(/`/g, '``') + '`';
 

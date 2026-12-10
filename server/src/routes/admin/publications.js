@@ -1,6 +1,6 @@
 // Port of admin/admin_penerbitan.php
 import express from 'express';
-import { pool, q, one, exec, ident, tableExists, columns } from '../../db.js';
+import { pool, q, one, exec, ident, tableExists, columns, withTransaction } from '../../db.js';
 import { ah, HttpError, str, int, orNull, page as pageOf, oneOf, likeEscape } from '../../utils/http.js';
 import { upload, uploadThumb, uploadThumbDual } from '../../utils/uploads.js';
 import { logActivity } from '../../utils/activityLog.js';
@@ -144,10 +144,8 @@ router.post('/publications', upload.any(), ah(async (req, res) => {
       : [str(b[`${prefix}_title_ms`]) || titleMs, str(b[`${prefix}_title_en`]) || titleEn];
   };
 
-  const conn = await pool.getConnection();
   const added = [];
-  try {
-    await conn.beginTransaction();
+  await withTransaction(async (conn) => {
     const insert = async (table, data, label, thumb) => {
       const keys = Object.keys(data);
       const r = await exec(
@@ -198,13 +196,10 @@ router.post('/publications', upload.any(), ah(async (req, res) => {
         title_ms: ms, title_en: en, theme, ...base, url_ms: str(b.kertas_url_ms), url_en: str(b.kertas_url_en),
       }, 'Kertas Kajian');
     }
-    await conn.commit();
-  } catch (err) {
-    await conn.rollback();
+  }).catch((err) => {
+    if (err instanceof HttpError) throw err;
     throw new HttpError(500, `Ralat: ${err.message}`);
-  } finally {
-    conn.release();
-  }
+  });
   res.json({ success: true, message: `${added.length} komponen berjaya disimpan: ${added.join(', ')}` });
 }));
 
@@ -281,6 +276,83 @@ router.delete('/publications/:table/:id', ah(async (req, res) => {
   }
   await logActivity(user.id, 'PADAM', table, id, `Padam: ${title}`);
   res.json({ success: true, message: `Rekod "${title}" berjaya dipadam.` });
+}));
+
+// ── TINDAKAN PUKAL ──────────────────────────────────────────────────────────
+/**
+ * Apply one change to several records at once.
+ *
+ * The per-record permission rule is checked for EVERY id before anything is
+ * written, and the whole batch is refused if any record falls outside what the
+ * account may manage. Checking only the first would let an admin publish
+ * records belonging to another theme by selecting them alongside their own.
+ */
+const BULK_MAX = 200;
+
+router.post('/publications/:table/bulk', ah(async (req, res) => {
+  const table = checkTable(req.params.table);
+  const user = req.session.user;
+  const action = oneOf(str(req.body.action), ['status', 'theme'], '');
+  if (!action) throw new HttpError(400, 'Tindakan tidak sah.');
+
+  const ids = [...new Set([].concat(req.body.ids ?? []).map((x) => int(x)).filter((x) => x > 0))];
+  if (!ids.length) throw new HttpError(400, 'Tiada rekod dipilih.');
+  if (ids.length > BULK_MAX) throw new HttpError(400, `Maksimum ${BULK_MAX} rekod setiap kali.`);
+
+  const themed = HAS_THEME.includes(table);
+  const ph = ids.map(() => '?').join(',');
+  const rows = await q(
+    `SELECT id_auto, title_ms, status${themed ? ', theme' : ''} FROM ${ident(table)} WHERE id_auto IN (${ph})`,
+    ids,
+  );
+  if (rows.length !== ids.length) throw new HttpError(400, 'Sebahagian rekod tidak ditemui.');
+
+  if (!isSuperadmin(user)) {
+    const outside = themed ? rows.filter((r) => r.theme !== MANAGED_THEME) : rows;
+    if (outside.length) {
+      throw new HttpError(403, `${outside.length} daripada ${rows.length} rekod di luar tema "${MANAGED_THEME}". Akaun Admin hanya dibenarkan mengurus rekod bertema tersebut.`);
+    }
+  }
+
+  let column; let value; let label;
+  if (action === 'status') {
+    value = oneOf(str(req.body.value), PUB_STATUSES, '');
+    if (!value) throw new HttpError(400, 'Status tidak sah.');
+    column = 'status';
+    label = `Status → ${value}`;
+  } else {
+    // Mirrors the edit route: an admin cannot move a record between themes.
+    if (!isSuperadmin(user)) throw new HttpError(403, 'Hanya Superadmin boleh menukar tema.');
+    if (!themed) throw new HttpError(400, 'Jadual ini tiada tema.');
+    value = str(req.body.value);
+    if (!value) throw new HttpError(400, 'Tema tidak sah.');
+    column = 'theme';
+    label = `Tema → ${value}`;
+  }
+
+  // Records already holding the target value are left alone, so the count
+  // reported back is what actually changed and the log has no empty entries.
+  const changed = rows.filter((r) => String(r[column] ?? '') !== value);
+
+  await withTransaction(async (conn) => {
+    for (const row of changed) {
+      await exec(
+        `UPDATE ${ident(table)} SET ${ident(column)} = ? WHERE id_auto = ?`,
+        [value, row.id_auto], conn,
+      );
+      await logActivity(user.id, 'KEMASKINI', table, row.id_auto, `Pukal — ${label}: ${row.title_ms}`, conn);
+    }
+  });
+
+  const skipped = rows.length - changed.length;
+  res.json({
+    success: true,
+    changed: changed.length,
+    skipped,
+    message: changed.length
+      ? `${changed.length} rekod dikemaskini (${label}).${skipped ? ` ${skipped} sudah berada pada nilai tersebut.` : ''}`
+      : 'Tiada perubahan — semua rekod sudah berada pada nilai tersebut.',
+  });
 }));
 
 export default router;

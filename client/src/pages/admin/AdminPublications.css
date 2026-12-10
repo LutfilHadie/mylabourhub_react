@@ -250,3 +250,20 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml,%3Csv
     .comp-grid{grid-template-columns:1fr 1fr}
     .form-row,.form-row-3,.dual-upload-grid{grid-template-columns:1fr}
 }
+
+/* ── Bulk actions ─────────────────────────────────────────────────────────
+   Appears only once rows are selected, between the panel header and the table
+   so it reads as belonging to the rows below it. */
+.bulk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 18px;background:rgba(59,130,246,.07);border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:13px;color:var(--accent-2)}
+.bulk-bar strong{font-size:13px;font-weight:700}
+.bulk-sep{width:1px;align-self:stretch;background:var(--border);margin:0 2px}
+.bulk-cancel{margin-left:auto}
+.bulk-theme{padding:5px 9px;font-size:12px}
+.row-tick{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.row-tick:disabled{cursor:not-allowed;opacity:.35}
+.tbl tr.row-selected td{background:rgba(59,130,246,.06)}
+.bulk-preview{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto}
+.bulk-preview li{display:flex;gap:7px;align-items:baseline;line-height:1.45}
+.bulk-preview-id{color:var(--muted);font-size:11px;flex:none}
+.bulk-preview-more{color:var(--muted);font-style:italic}
+.bulk-warn{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 11px}
