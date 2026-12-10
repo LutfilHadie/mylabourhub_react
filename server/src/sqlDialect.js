@@ -14,7 +14,45 @@
  *   LIKE         -> ILIKE   (MySQL's default collation is case-insensitive)
  *   INSERT IGNORE INTO -> INSERT INTO … ON CONFLICT DO NOTHING
  */
-export function toPostgres(sql) {
+/** MySQL's DATE_FORMAT patterns -> to_char() patterns. */
+const FMT = {
+  '%Y': 'YYYY', '%y': 'YY', '%m': 'MM', '%c': 'FMMM', '%d': 'DD', '%e': 'FMDD',
+  '%b': 'Mon', '%M': 'Month', '%a': 'Dy', '%W': 'Day',
+  '%H': 'HH24', '%h': 'HH12', '%i': 'MI', '%s': 'SS', '%S': 'SS', '%p': 'AM', '%%': '%',
+};
+
+/**
+ * MySQL date functions have no direct equivalents in Postgres. Rewritten before
+ * the main pass, which leaves placeholder numbering untouched because nothing
+ * here adds or removes a `?`.
+ */
+function rewriteDateFunctions(sql) {
+  let s = sql;
+
+  // DATE_SUB(x, INTERVAL 7 DAY) -> (x - INTERVAL '7 days')
+  s = s.replace(
+    /\bDATE_(SUB|ADD)\s*\(\s*([^,()]+(?:\([^()]*\))?[^,()]*)\s*,\s*INTERVAL\s+(\d+)\s+(DAY|WEEK|MONTH|YEAR|HOUR|MINUTE|SECOND)S?\s*\)/gi,
+    (_m, op, expr, n, unit) => `(${expr.trim()} ${op.toUpperCase() === 'SUB' ? '-' : '+'} INTERVAL '${n} ${unit.toLowerCase()}')`,
+  );
+
+  // CURDATE() -> CURRENT_DATE  (NOW() exists in both)
+  s = s.replace(/\bCURDATE\s*\(\s*\)/gi, 'CURRENT_DATE');
+
+  // DATE_FORMAT(x, '%Y-%m') -> to_char(x, 'YYYY-MM')
+  s = s.replace(/\bDATE_FORMAT\s*\(\s*([^,]+?)\s*,\s*'([^']*)'\s*\)/gi, (_m, expr, fmt) => {
+    const pg = fmt.replace(/%./g, (t) => FMT[t] ?? t);
+    return `to_char(${expr.trim()}, '${pg}')`;
+  });
+
+  // YEAR(x) / MONTH(x) / DAY(x) -> EXTRACT(... )
+  s = s.replace(/\b(YEAR|MONTH|DAY)\s*\(\s*([^()]+?)\s*\)/gi,
+    (_m, part, expr) => `EXTRACT(${part.toUpperCase()} FROM ${expr.trim()})::int`);
+
+  return s;
+}
+
+export function toPostgres(rawSql) {
+  const sql = rewriteDateFunctions(rawSql);
   let out = '';
   let n = 0;
   let ignoreInsert = false;
