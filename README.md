@@ -11,6 +11,14 @@ mylabourhub-react/
 └── database/    mylabourhub_db.sql (the original dump, unchanged)
 ```
 
+## Documentation
+
+| For | Read |
+| --- | --- |
+| People using the site, and staff using the Data Analysis module | [USER_GUIDE.md](USER_GUIDE.md) |
+| Deploying it | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Setting it up locally | the rest of this file |
+
 ## Before your first commit
 
 The repository is public, and `database/mylabourhub_db.sql` holds real staff
