@@ -67,9 +67,11 @@ export default function AdminLayout({ title, actions, children, active, openNav,
             <div className="nav-item">
               <Link to="/admin" className={'nav-link' + (active === 'dashboard' ? ' active' : '')}><i className="ti ti-layout-dashboard"></i> Dashboard</Link>
             </div>
-            <div className="nav-item">
-              <Link to="/admin/log" className={'nav-link' + (active === 'logs' ? ' active' : '')}><i className="ti ti-list-details"></i> Log Audit</Link>
-            </div>
+            {isSuper && (
+              <div className="nav-item">
+                <Link to="/admin/log" className={'nav-link' + (active === 'logs' ? ' active' : '')}><i className="ti ti-list-details"></i> Log Audit</Link>
+              </div>
+            )}
           </div>
 
           <div className="nav-group">

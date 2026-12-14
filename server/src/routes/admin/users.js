@@ -6,11 +6,30 @@ import { ah, HttpError, str, int, page as pageOf, oneOf, likeEscape } from '../.
 import { logActivity } from '../../utils/activityLog.js';
 import { hashPassword, verifyPassword } from '../../utils/passwords.js';
 import { CATEGORIES, MEDIA_CATEGORIES } from '../../config.js';
+import { requireSuperadmin } from '../../middleware/auth.js';
 
 const router = express.Router();
 const LOG_LIMIT = 20;
 const USER_LIMIT = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/*
+ * Who may manage accounts.
+ *
+ * The audit log and the user list are the portal's record of who did what, and
+ * creating an account, deleting one or resetting a password are the strongest
+ * powers the panel has. Left open to every admin they also undo every other
+ * restriction: an admin who can set a role to superadmin, or reset the
+ * superadmin's password and sign in as them, is a superadmin in all but name,
+ * and the theme rules in publications.js stop meaning anything.
+ *
+ * The analysis module already treats the activity log as superadmin-only, so
+ * reading it here follows the same line.
+ *
+ * Settings for one's own account stay open to every admin — they are below,
+ * after this group, and deliberately outside it.
+ */
+router.use(['/logs', '/users'], requireSuperadmin);
 
 // ── Audit log ───────────────────────────────────────────────────────────────
 router.get('/logs', ah(async (req, res) => {
@@ -97,6 +116,8 @@ router.post('/users/:id/reset-password', ah(async (req, res) => {
   const id = int(req.params.id);
   const pw = String(req.body?.new_password ?? '');
   if (!id || pw.length < 6) throw new HttpError(400, 'Kata laluan mestilah sekurang-kurangnya 6 aksara.');
+  const target = await one('SELECT id FROM users WHERE id = ?', [id]);
+  if (!target) throw new HttpError(404, 'Pengguna tidak dijumpai.');
   await exec('UPDATE users SET password = ? WHERE id = ?', [await hashPassword(pw), id]);
   await logActivity(req.session.user.id, 'KEMASKINI', 'users', id, `Reset kata laluan untuk user ID ${id}`);
   res.json({ success: true, message: 'Kata laluan berjaya ditetapkan semula.' });

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, formToObject } from '../../api/client.js';
 import { usePageStyles, useDocumentTitle } from '../../hooks/usePageStyles.js';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import { useAuth } from '../../auth/AuthContext.jsx';
 import { Modal, Pagination, dmy, fmtNum, hms } from '../../components/admin/ui.jsx';
 import { useDebouncedFilter, FilterChips, chipsFrom } from '../../components/admin/filters.jsx';
 import css from './AdminLogs.css?inline';
@@ -12,6 +13,8 @@ import css from './AdminLogs.css?inline';
 export default function AdminLogs() {
   usePageStyles(css, 'AdminLogs');
   useDocumentTitle('Log Audit & Pengurusan Pengguna — MyLabourHub Admin');
+  const { user } = useAuth();
+  const isSuper = user?.role === 'superadmin';
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'users' ? 'users' : 'logs';
   const [logs, setLogs] = useState(null);
@@ -28,12 +31,14 @@ export default function AdminLogs() {
   const up = Number(params.get('up') || 1);
 
   useEffect(() => {
+    if (!isSuper) return;
     api.get('/admin/logs', { ...lf, lp }).then(setLogs).catch((e) => setMsg({ type: 'err', text: e.message }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lf.f_action, lf.f_table, lf.f_user, lf.f_date_from, lf.f_date_to, lp, reload]);
+  }, [lf.f_action, lf.f_table, lf.f_user, lf.f_date_from, lf.f_date_to, lp, reload, isSuper]);
   useEffect(() => {
+    if (!isSuper) return;
     api.get('/admin/users', { u_search: uSearch, up }).then(setUsers).catch((e) => setMsg({ type: 'err', text: e.message }));
-  }, [uSearch, up, reload]);
+  }, [uSearch, up, reload, isSuper]);
 
   const setQ = (patch) => {
     const n = new URLSearchParams(params);
@@ -86,6 +91,19 @@ export default function AdminLogs() {
     { label: 'Kemaskini', num: ac.KEMASKINI ?? 0, ic: 'ti-edit', bg: '#E6F1FB', color: '#185FA5' },
     { label: 'Padam', num: ac.PADAM ?? 0, ic: 'ti-trash', bg: '#FCEBEB', color: '#A32D2D' },
   ];
+
+  // The audit log and the account controls are superadmin-only on the server.
+  // Say so plainly instead of rendering controls whose every request is refused.
+  if (!isSuper) {
+    return (
+      <AdminLayout title={<>Log Audit &amp; Pengurusan Pengguna</>} active="logs">
+        <div className="empty">
+          <i className="ti ti-lock"></i>
+          <p>Halaman ini hanya untuk akaun Superadmin.</p>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout

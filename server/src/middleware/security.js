@@ -94,6 +94,28 @@ export const registerLimiter = createLimiter({
   keyFn: ipOf,
 });
 
+/**
+ * The feedback form is open to the public and writes a row per submission,
+ * so without a limit one script can fill the table.
+ */
+export const feedbackLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: Number(process.env.FEEDBACK_MAX_PER_HOUR || 10),
+  message: 'Terlalu banyak maklum balas dihantar.',
+  keyFn: ipOf,
+});
+
+/**
+ * View counters are public and unauthenticated. The limit keeps a script from
+ * inflating them faster than a person could read the pages.
+ */
+export const hitsLimiter = createLimiter({
+  windowMs: 60 * 1000,
+  max: Number(process.env.HITS_MAX_PER_MINUTE || 60),
+  message: 'Terlalu banyak permintaan.',
+  keyFn: ipOf,
+});
+
 /** Keeps one account from monopolising the AI budget. */
 export const aiLimiter = createLimiter({
   windowMs: 60 * 60 * 1000,

@@ -1,6 +1,7 @@
 import express from 'express';
 import { q, one, exec, ident, tableExists, columns } from '../db.js';
 import { ah, HttpError, str, int } from '../utils/http.js';
+import { feedbackLimiter, hitsLimiter } from '../middleware/security.js';
 import { PUBLIC_DATA_TABLES, HAS_HITS } from '../config.js';
 
 const router = express.Router();
@@ -70,7 +71,7 @@ router.get('/terms', ah(async (req, res) => {
 }));
 
 // ── submit_feedback.php ─────────────────────────────────────────────────────
-router.post('/feedback', ah(async (req, res) => {
+router.post('/feedback', feedbackLimiter, ah(async (req, res) => {
   const b = req.body || {};
   const required = ['category', 'fullname', 'phone', 'email', 'subject', 'message'];
   for (const k of required) {
@@ -115,7 +116,7 @@ router.get('/data', ah(async (req, res) => {
 }));
 
 // ── penerbitan/update_hits.php (also missing from the upload — rebuilt) ─────
-router.post('/hits', ah(async (req, res) => {
+router.post('/hits', hitsLimiter, ah(async (req, res) => {
   const category = str(req.body?.category);
   const id = int(req.body?.id);
   if (!PUBLIC_DATA_TABLES.includes(category) || !id) throw new HttpError(400, 'Data tidak sah.');

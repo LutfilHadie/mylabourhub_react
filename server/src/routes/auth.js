@@ -70,9 +70,12 @@ router.post('/register', registerLimiter, ah(async (req, res) => {
   if (password !== confirm) throw new HttpError(400, 'Pengesahan kata laluan tidak sepadan.');
   if (await one('SELECT id FROM users WHERE email = ?', [email])) throw new HttpError(409, 'Emel ini sudah didaftarkan.');
 
+  // Write the role rather than leaving it to the column, which has no default
+  // and accepts NULL: a row with no role is one a later change could read as
+  // privileged, and this is the one place the public can create rows in users.
   await exec(
-    'INSERT INTO users (fullname, email, phone, agency, password) VALUES (?,?,?,?,?)',
-    [fullname, email, phone, agency, await hashPassword(password)],
+    'INSERT INTO users (fullname, email, phone, agency, password, role) VALUES (?,?,?,?,?,?)',
+    [fullname, email, phone, agency, await hashPassword(password), 'user'],
   );
   res.json({ success: true, message: 'Pendaftaran Berjaya!' });
 }));
