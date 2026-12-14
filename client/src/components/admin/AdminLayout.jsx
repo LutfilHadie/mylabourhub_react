@@ -15,7 +15,47 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
 function readNavState(id, forced) {
   if (forced) return true;
-  try { return sessionStorage.getItem('nav-' + id) === '1'; } catch { return false; }
+  try { return localStorage.getItem('nav-' + id) === '1'; } catch { return false; }
+}
+
+/** Groups that start folded: the ones most accounts open rarely. */
+const FOLDED_BY_DEFAULT = { sokongan: true, akaun: true };
+
+function readFolded(id) {
+  try {
+    const v = localStorage.getItem('navgrp-' + id);
+    if (v === '0') return false;
+    if (v === '1') return true;
+  } catch { /* ignore */ }
+  return !!FOLDED_BY_DEFAULT[id];
+}
+
+function readRail() {
+  try { return localStorage.getItem('nav-rail') === '1'; } catch { return false; }
+}
+
+/**
+ * One section of the sidebar. The label is the control: clicking it folds the
+ * section away and the choice is remembered, so a panel that keeps gaining
+ * sections stays the height of the screen.
+ */
+function NavGroup({ id, label, folded, onToggle, children }) {
+  return (
+    <div className={'nav-group' + (folded ? ' folded' : '')}>
+      <button
+        type="button"
+        className="nav-label nav-label-btn"
+        onClick={() => onToggle(id)}
+        aria-expanded={!folded}
+        aria-controls={`navgrp-${id}`}
+        title={label}
+      >
+        <span className="nav-label-text">{label}</span>
+        <i className="ti ti-chevron-down nav-fold-chevron" aria-hidden="true"></i>
+      </button>
+      <div className="nav-group-body" id={`navgrp-${id}`} hidden={folded}>{children}</div>
+    </div>
+  );
 }
 
 export default function AdminLayout({ title, actions, children, active, openNav, showRolePill = false }) {
@@ -28,13 +68,32 @@ export default function AdminLayout({ title, actions, children, active, openNav,
     media: readNavState('media', openNav === 'media'),
   }));
 
+  const [folded, setFolded] = useState(() =>
+    Object.fromEntries(["utama", "kandungan", "analisis", "sokongan", "pantas", "akaun"].map((g) => [g, readFolded(g)])));
+  const toggleGroup = (id) => {
+    setFolded((f) => {
+      const next = { ...f, [id]: !f[id] };
+      try { localStorage.setItem('navgrp-' + id, next[id] ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
+  // The whole sidebar can also narrow to a rail of icons, for when the table
+  // on screen is wider than the window.
+  const [rail, setRail] = useState(readRail);
+  useEffect(() => {
+    document.documentElement.classList.toggle('nav-rail', rail);
+    try { localStorage.setItem('nav-rail', rail ? '1' : '0'); } catch { /* ignore */ }
+    return () => document.documentElement.classList.remove('nav-rail');
+  }, [rail]);
+
   const refresh = useCallback(() => api.get('/admin/summary').then(setSummary).catch(() => {}), []);
   useEffect(() => { refresh(); }, [refresh]);
 
   const toggleNav = (id) => {
     setOpen((o) => {
       const next = { ...o, [id]: !o[id] };
-      try { sessionStorage.setItem('nav-' + id, next[id] ? '1' : '0'); } catch { /* ignore */ }
+      try { localStorage.setItem('nav-' + id, next[id] ? '1' : '0'); } catch { /* ignore */ }
       return next;
     });
   };
@@ -67,6 +126,9 @@ export default function AdminLayout({ title, actions, children, active, openNav,
       } else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setPaletteOpen(true);
+      } else if (e.key === '[' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setRail((v) => !v);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -81,10 +143,19 @@ export default function AdminLayout({ title, actions, children, active, openNav,
         <div className="sidebar-brand">
           <div className="logo-mark">ML</div>
           <div className="brand-text">MyLabourHub <span>Panel Pentadbir</span></div>
+          <button
+            type="button"
+            className="nav-rail-btn"
+            onClick={() => setRail((v) => !v)}
+            aria-pressed={rail}
+            title={rail ? 'Luaskan menu ([)' : 'Kecilkan menu ([)'}
+            aria-label={rail ? 'Luaskan menu' : 'Kecilkan menu'}
+          >
+            <i className={'ti ' + (rail ? 'ti-chevron-right' : 'ti-chevron-left')} aria-hidden="true"></i>
+          </button>
         </div>
         <nav>
-          <div className="nav-group">
-            <div className="nav-label">Utama</div>
+          <NavGroup id="utama" label="Utama" folded={!rail && folded.utama} onToggle={toggleGroup}>
             <div className="nav-item">
               <Link to="/admin" className={'nav-link' + (active === 'dashboard' ? ' active' : '')}><i className="ti ti-layout-dashboard"></i> Dashboard</Link>
             </div>
@@ -93,10 +164,9 @@ export default function AdminLayout({ title, actions, children, active, openNav,
                 <Link to="/admin/log" className={'nav-link' + (active === 'logs' ? ' active' : '')}><i className="ti ti-list-details"></i> Log Audit</Link>
               </div>
             )}
-          </div>
+          </NavGroup>
 
-          <div className="nav-group">
-            <div className="nav-label">Kandungan</div>
+          <NavGroup id="kandungan" label="Kandungan" folded={!rail && folded.kandungan} onToggle={toggleGroup}>
             <div className="nav-item">
               <div className={'nav-link nav-dropdown-toggle' + (open.penerbitan ? ' open' : '')} id="toggle-penerbitan" onClick={() => toggleNav('penerbitan')}>
                 <i className="ti ti-books"></i> Penerbitan
@@ -137,10 +207,9 @@ export default function AdminLayout({ title, actions, children, active, openNav,
                 })}
               </div>
             </div>
-          </div>
+          </NavGroup>
 
-          <div className="nav-group">
-            <div className="nav-label">Analisis Data</div>
+          <NavGroup id="analisis" label="Analisis Data" folded={!rail && folded.analisis} onToggle={toggleGroup}>
             {[
               ['datasets', '/admin/analisis', 'ti-database', 'Set Data'],
               ['tabulate', '/admin/analisis/jadual', 'ti-table', 'Tabulasi'],
@@ -152,16 +221,14 @@ export default function AdminLayout({ title, actions, children, active, openNav,
                 <Link to={to} className={'nav-link' + (active === `analisis-${key}` ? ' active' : '')}><i className={'ti ' + icon}></i> {label}</Link>
               </div>
             ))}
-          </div>
+          </NavGroup>
 
-          <div className="nav-group">
-            <div className="nav-label">Sokongan</div>
+          <NavGroup id="sokongan" label="Sokongan" folded={!rail && folded.sokongan} onToggle={toggleGroup}>
             <div className="nav-item"><Link to="/admin/tags" className={'nav-link' + (active === 'tags' ? ' active' : '')}><i className="ti ti-tags"></i> Urus Tags</Link></div>
             <div className="nav-item"><Link to="/admin/terma" className={'nav-link' + (active === 'terma' ? ' active' : '')}><i className="ti ti-bulb"></i> Terma Teknikal</Link></div>
-          </div>
+          </NavGroup>
 
-          <div className="nav-group">
-            <div className="nav-label">Tindakan Pantas</div>
+          <NavGroup id="pantas" label="Tindakan Pantas" folded={!rail && folded.pantas} onToggle={toggleGroup}>
             <div className="nav-item">
               {isSuper ? (
                 <Link to="/admin/penerbitan?tambah=1" className="nav-link" style={{ color: '#34d399' }}><i className="ti ti-plus"></i> Tambah Rekod</Link>
@@ -169,12 +236,11 @@ export default function AdminLayout({ title, actions, children, active, openNav,
                 <Link to={managedUrl + '&tambah=1'} className="nav-link" style={{ color: '#34d399' }}><i className="ti ti-briefcase"></i> Tambah Penawaran Buruh</Link>
               )}
             </div>
-          </div>
+          </NavGroup>
 
-          <div className="nav-group">
-            <div className="nav-label">Akaun</div>
+          <NavGroup id="akaun" label="Akaun" folded={!rail && folded.akaun} onToggle={toggleGroup}>
             <div className="nav-item"><Link to="/admin/akaun" className={'nav-link' + (active === 'akaun' ? ' active' : '')}><i className="ti ti-user-circle"></i> Tetapan Akaun</Link></div>
-          </div>
+          </NavGroup>
         </nav>
         <div className="sidebar-footer">
           <div className="nav-item">

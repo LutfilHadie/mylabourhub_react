@@ -84,3 +84,73 @@
   .cmdk-sub{display:none}
 }
 @media (prefers-reduced-motion:reduce){.cmdk-spin{animation:none}}
+
+/* ── Sidebar: foldable groups and an icon rail ────────────────────────
+   The sidebar is drawn by AdminLayout but styled by whichever page is
+   mounted — all seven admin stylesheets carry their own copy of the
+   rules and their own --sidebar. Redefining that token on <html> moves
+   the sidebar, the topbar and the content together without touching any
+   of them. Selectors are kept more specific than the page copies so
+   load order cannot decide the outcome. */
+
+/* The group label is a button now; it still has .nav-label, so the page
+   keeps giving it its type and colour. These only make it a control. */
+.nav-label.nav-label-btn{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;cursor:pointer;font-family:inherit;text-align:left}
+.nav-label.nav-label-btn:hover{color:rgba(255,255,255,.55)}
+.nav-label.nav-label-btn:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:-2px;border-radius:4px}
+.nav-label-text{flex:1;min-width:0}
+.nav-fold-chevron{font-size:12px;flex:none;opacity:.5;transition:transform .18s ease}
+.nav-group.folded .nav-fold-chevron{transform:rotate(-90deg)}
+
+.nav-rail-btn{margin-left:auto;flex:none;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.65);cursor:pointer;font-size:13px}
+.nav-rail-btn:hover{background:rgba(255,255,255,.16);color:#fff}
+.nav-rail-btn:focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:1px}
+
+/* ── Rail ── */
+html.nav-rail{--sidebar:68px}
+@media(max-width:768px){html.nav-rail{--sidebar:0px}}
+
+html.nav-rail .sidebar{transition:width .16s ease}
+html.nav-rail .sidebar .brand-text,
+html.nav-rail .sidebar .nav-badge,
+html.nav-rail .sidebar .nav-label-text,
+html.nav-rail .sidebar .nav-fold-chevron,
+html.nav-rail .sidebar .chevron{display:none}
+html.nav-rail .sidebar .nav-link{font-size:0;gap:0;justify-content:center;padding-left:0;padding-right:0}
+html.nav-rail .sidebar .nav-link > i{font-size:15.5px}
+html.nav-rail .sidebar .nav-label.nav-label-btn{justify-content:center;padding-left:0;padding-right:0;margin:0 14px;border-top:1px solid rgba(255,255,255,.1);height:1px;overflow:hidden}
+html.nav-rail .sidebar .sidebar-brand{justify-content:center;flex-wrap:wrap;gap:6px}
+html.nav-rail .sidebar .nav-rail-btn{margin-left:0}
+
+/* Hovering floats the full menu back over the page, so a label is always
+   one movement away and the rail never costs you the names. Only above the
+   breakpoint: below it the sidebar is collapsed to nothing by the page's own
+   rules, and expanding it on hover would put it back over the content. */
+@media(min-width:769px){
+html.nav-rail .sidebar:hover,
+html.nav-rail .sidebar:focus-within{width:var(--sidebar-open,252px);box-shadow:6px 0 28px rgba(8,20,35,.3)}
+html.nav-rail .sidebar:hover .brand-text,
+html.nav-rail .sidebar:focus-within .brand-text{display:block}
+html.nav-rail .sidebar:hover .nav-badge,
+html.nav-rail .sidebar:focus-within .nav-badge,
+html.nav-rail .sidebar:hover .nav-label-text,
+html.nav-rail .sidebar:focus-within .nav-label-text,
+html.nav-rail .sidebar:hover .nav-fold-chevron,
+html.nav-rail .sidebar:focus-within .nav-fold-chevron,
+html.nav-rail .sidebar:hover .chevron,
+html.nav-rail .sidebar:focus-within .chevron{display:block}
+html.nav-rail .sidebar:hover .nav-badge,
+html.nav-rail .sidebar:focus-within .nav-badge{display:inline-block}
+html.nav-rail .sidebar:hover .nav-link,
+html.nav-rail .sidebar:focus-within .nav-link{font-size:13px;gap:11px;justify-content:flex-start;padding-left:18px;padding-right:18px}
+html.nav-rail .sidebar:hover .nav-label.nav-label-btn,
+html.nav-rail .sidebar:focus-within .nav-label.nav-label-btn{justify-content:flex-start;padding:0 18px 6px;margin:0;border-top:0;height:auto;overflow:visible}
+html.nav-rail .sidebar:hover .sidebar-brand,
+html.nav-rail .sidebar:focus-within .sidebar-brand{justify-content:flex-start;flex-wrap:nowrap}
+html.nav-rail .sidebar:hover .nav-rail-btn,
+html.nav-rail .sidebar:focus-within .nav-rail-btn{margin-left:auto}
+}
+
+@media(prefers-reduced-motion:reduce){
+  html.nav-rail .sidebar,.nav-fold-chevron{transition:none}
+}
