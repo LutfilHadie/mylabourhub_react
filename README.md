@@ -11,6 +11,26 @@ mylabourhub-react/
 └── database/    mylabourhub_db.sql (the original dump, unchanged)
 ```
 
+## Before your first commit
+
+The repository is public, and `database/mylabourhub_db.sql` holds real staff
+names, `@dosm.gov.my` addresses, phone numbers and password hashes.
+`.gitignore` keeps it out, but silently: `git add -f`, a renamed copy, or a
+dump saved somewhere else all go through. Turn on the hook that refuses them:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+One line, per clone — git does not carry hook settings across a clone. It
+stops SQL dumps, real `.env` files and private keys by name, and bulk staff
+data by content, while letting through the published contact addresses and
+the few example addresses in these docs. To check the tree by hand:
+
+```bash
+node .githooks/check-secrets.mjs --all
+```
+
 ## Requirements
 
 - Node.js 18.18 or newer (20 LTS recommended)
