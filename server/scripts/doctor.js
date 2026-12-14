@@ -28,6 +28,34 @@ try {
   for (const t of tables) if (!(await db.tableExists(t))) missing.push(t);
   if (missing.length) bad('jadual hilang', missing.join(', ') + ' — jalankan npm run migrate');
   else ok('jadual lengkap');
+
+  // users.role decides who reaches the admin panel, so a row that arrives
+  // without one must not be able to look like staff. Two things have gone
+  // wrong here before and neither shows up until someone registers: the
+  // column accepting NULL, and a default quoted twice, which inserts the
+  // six characters 'user' (apostrophes and all) instead of the four.
+  // information_schema is asked for the public schema by name because
+  // Supabase keeps its own auth.users table, whose role column is a
+  // different thing entirely.
+  if (db.isPostgres) {
+    const col = await db.one(
+      `SELECT column_default AS def, is_nullable AS nullable FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'role'`);
+    if (!col) bad('users.role hilang');
+    else {
+      const def = String(col.def || '');
+      const plain = /^'user'(::character varying)?$/.test(def);
+      if (col.nullable !== 'NO') {
+        bad('users.role menerima NULL',
+          "jalankan: ALTER TABLE public.users ALTER COLUMN role SET NOT NULL");
+      } else if (!plain) {
+        bad('users.role default salah', `${def || 'tiada'} — jalankan: ` +
+          "ALTER TABLE public.users ALTER COLUMN role SET DEFAULT 'user'");
+      } else {
+        ok('users.role selamat', "NOT NULL, default 'user'");
+      }
+    }
+  }
 } catch (e) {
   bad('tidak dapat bersambung', e.message.slice(0, 110));
   if (/password authentication|Access denied/i.test(e.message)) {
