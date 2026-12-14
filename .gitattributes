@@ -1,0 +1,4 @@
+# The pre-commit hook is run by sh. Git for Windows would otherwise check it
+# out with CRLF endings, and sh then fails on the shebang with a "bad
+# interpreter" error that reads as though the file were missing.
+.githooks/** text eol=lf
