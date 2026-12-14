@@ -16,6 +16,7 @@ import mediaRoutes from './routes/admin/media.js';
 import termRoutes from './routes/admin/terms.js';
 import tagRoutes from './routes/admin/tags.js';
 import userRoutes from './routes/admin/users.js';
+import searchRoutes from './routes/admin/search.js';
 import analysisRoutes from './routes/admin/analysis.js';
 import { assertProductionConfig, securityHeaders } from './middleware/security.js';
 
@@ -65,7 +66,7 @@ app.use('/api', publicRoutes);
 app.use('/api/auth', authRoutes);
 const admin = express.Router();
 admin.use(requireAuth, requireAdmin);
-admin.use(dashboardRoutes, publicationRoutes, mediaRoutes, termRoutes, tagRoutes, userRoutes, analysisRoutes);
+admin.use(dashboardRoutes, publicationRoutes, mediaRoutes, termRoutes, tagRoutes, userRoutes, searchRoutes, analysisRoutes);
 app.use('/api/admin', admin);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Tidak dijumpai.' }));
 

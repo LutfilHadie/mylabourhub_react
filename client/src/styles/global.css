@@ -32,3 +32,55 @@
 .filter-chip-clear:hover{color:var(--accent)}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ── Admin bulk selection ─────────────────────────────────────────────
+   The publications, media and terms lists all draw the same selection
+   bar and row ticks. Page stylesheets are injected only while their page
+   is mounted, so these live here where every list can reach them. */
+.bulk-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 18px;background:rgba(59,130,246,.07);border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:13px;color:var(--accent-2)}
+.bulk-bar strong{font-size:13px;font-weight:700}
+.bulk-sep{width:1px;align-self:stretch;background:var(--border);margin:0 2px}
+.bulk-cancel{margin-left:auto}
+.bulk-theme{padding:5px 9px;font-size:12px}
+.row-tick{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.row-tick:disabled{cursor:not-allowed;opacity:.35}
+.tbl tr.row-selected td{background:rgba(59,130,246,.06)}
+.bulk-preview{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto}
+.bulk-preview li{display:flex;gap:7px;align-items:baseline;line-height:1.45}
+.bulk-preview-id{color:var(--muted);font-size:11px;flex:none}
+.bulk-preview-more{color:var(--muted);font-style:italic}
+.bulk-warn{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 11px}
+
+/* ── Command palette (Ctrl+K) ─────────────────────────────────────────
+   Lives in AdminLayout, so it cannot rely on any one page's stylesheet.
+   Colours fall back to literals: the palette can be opened on a page
+   whose own :root has not defined the admin tokens. */
+.cmdk-backdrop{position:fixed;inset:0;z-index:4000;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+.cmdk{width:100%;max-width:580px;max-height:70vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#1e293b);border:1px solid var(--border,#e2e8f0);border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;font-family:var(--font,inherit)}
+.cmdk-input-row{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--border,#e2e8f0)}
+.cmdk-input-row > .ti-search{font-size:17px;color:var(--muted,#64748b);flex:none}
+.cmdk-input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-size:14.5px;color:inherit}
+.cmdk-input::placeholder{color:var(--muted,#94a3b8)}
+.cmdk-kbd,.cmdk-foot kbd{font-family:inherit;font-size:10.5px;line-height:1;padding:3px 5px;border:1px solid var(--border,#e2e8f0);border-bottom-width:2px;border-radius:5px;color:var(--muted,#64748b);background:var(--bg,#f8fafc)}
+.cmdk-spin{font-size:15px;color:var(--muted,#94a3b8);animation:cmdk-spin .8s linear infinite}
+@keyframes cmdk-spin{to{transform:rotate(360deg)}}
+.cmdk-list{overflow-y:auto;padding:6px}
+.cmdk-group{padding:9px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#94a3b8)}
+.cmdk-item{width:100%;display:flex;align-items:center;gap:9px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.cmdk-item.active{background:rgba(59,130,246,.11)}
+.cmdk-item > .ti{font-size:15px;color:var(--muted,#64748b);flex:none}
+.cmdk-item.active > .ti{color:var(--accent,#2563eb)}
+.cmdk-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmdk-type{flex:none;font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--bg,#f1f5f9);color:var(--muted,#64748b)}
+.cmdk-sub{flex:none;font-size:11px;color:var(--muted,#94a3b8)}
+.cmdk-empty{padding:26px 14px;text-align:center;font-size:13px;color:var(--muted,#94a3b8)}
+.cmdk-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);font-size:11px;color:var(--muted,#64748b)}
+.cmdk-foot span{display:inline-flex;align-items:center;gap:4px}
+.cmdk-trigger{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--bg,#f8fafc);color:var(--muted,#64748b);font-family:inherit;font-size:12.5px;cursor:pointer}
+.cmdk-trigger:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+@media (max-width:700px){
+  .cmdk-backdrop{padding-top:8vh}
+  .cmdk-foot,.cmdk-trigger span{display:none}
+  .cmdk-sub{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cmdk-spin{animation:none}}

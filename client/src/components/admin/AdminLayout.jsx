@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import CommandPalette from './CommandPalette.jsx';
 
 /**
  * Sidebar + topbar shared by every admin/*.php page.
@@ -52,7 +53,27 @@ export default function AdminLayout({ title, actions, children, active, openNav,
   const params = new URLSearchParams(location.search);
   const currentTab = params.get('tab');
 
-  const ctx = { summary, refresh, isSuper, managedTheme, managedUrl };
+  // Ctrl+K / ⌘K from anywhere in the panel. Registered on the layout rather
+  // than each page, so the shortcut works wherever you are. "/" opens it too,
+  // but only when you are not already typing somewhere.
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e) => {
+      const typing = /^(input|textarea|select)$/i.test(e.target?.tagName || '')
+        || e.target?.isContentEditable;
+      if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const ctx = { summary, refresh, isSuper, managedTheme, managedUrl, openPalette: () => setPaletteOpen(true) };
 
   return (
     <SummaryContext.Provider value={ctx}>
@@ -165,6 +186,16 @@ export default function AdminLayout({ title, actions, children, active, openNav,
       <header className="topbar">
         <div className="topbar-title">{title}</div>
         <div className="topbar-right">
+          <button
+            type="button"
+            className="cmdk-trigger"
+            onClick={() => setPaletteOpen(true)}
+            title="Carian pantas (Ctrl+K)"
+          >
+            <i className="ti ti-search"></i>
+            <span>Cari…</span>
+            <kbd className="cmdk-kbd">Ctrl K</kbd>
+          </button>
           {typeof actions === 'function' ? actions(ctx) : actions}
           <Link to="/admin/akaun" className="icon-btn" title="Tetapan Akaun"><i className="ti ti-settings"></i></Link>
           <Link to="/admin/akaun" className="avatar-chip">
@@ -176,6 +207,15 @@ export default function AdminLayout({ title, actions, children, active, openNav,
           </Link>
         </div>
       </header>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        isSuper={isSuper}
+        managedUrl={managedUrl}
+        categories={summary?.categories}
+        mediaCategories={summary?.mediaCategories}
+      />
 
       <main className="main">
         <div className="page">{typeof children === 'function' ? children(ctx) : children}</div>
