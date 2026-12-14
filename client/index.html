@@ -12,6 +12,27 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css" />
   </head>
   <body>
+    <!-- Decide the theme before the first paint. Running this after the app
+         mounts would show a light frame first and then swap, which is worse
+         than no dark mode at all. Kept deliberately small and dependency-free. -->
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('admin-theme') || 'system';
+          var dense = localStorage.getItem('admin-density') || 'comfortable';
+          var root = document.documentElement;
+          // Only the admin panel is themed; the public pages have their own
+          // colours and no dark palette to switch to.
+          if (location.pathname.indexOf('/admin') === 0) root.classList.add('admin-area');
+          root.setAttribute('data-theme', mode);
+          root.classList.toggle(
+            'sys-dark',
+            mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches
+          );
+          root.classList.toggle('dense-compact', dense === 'compact');
+        } catch (e) { /* storage blocked: stay on the light default */ }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

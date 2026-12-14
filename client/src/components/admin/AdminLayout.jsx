@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import CommandPalette from './CommandPalette.jsx';
+import ViewMenu from './ViewMenu.jsx';
 
 /**
  * Sidebar + topbar shared by every admin/*.php page.
@@ -77,6 +78,15 @@ export default function AdminLayout({ title, actions, children, active, openNav,
       return next;
     });
   };
+
+  // Only the admin panel is themed. The class is what the dark palette in
+  // global.css hangs off; index.html sets it before the first paint from the
+  // path, and this keeps it right when you move between the panel and the
+  // public pages without a reload.
+  useEffect(() => {
+    document.documentElement.classList.add('admin-area');
+    return () => document.documentElement.classList.remove('admin-area');
+  }, []);
 
   // The whole sidebar can also narrow to a rail of icons, for when the table
   // on screen is wider than the window.
@@ -263,6 +273,7 @@ export default function AdminLayout({ title, actions, children, active, openNav,
             <kbd className="cmdk-kbd">Ctrl K</kbd>
           </button>
           {typeof actions === 'function' ? actions(ctx) : actions}
+          <ViewMenu />
           <Link to="/admin/akaun" className="icon-btn" title="Tetapan Akaun"><i className="ti ti-settings"></i></Link>
           <Link to="/admin/akaun" className="avatar-chip">
             <div className="avatar">{initials}</div>

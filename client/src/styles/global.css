@@ -154,3 +154,113 @@ html.nav-rail .sidebar:focus-within .nav-rail-btn{margin-left:auto}
 @media(prefers-reduced-motion:reduce){
   html.nav-rail .sidebar,.nav-fold-chevron{transition:none}
 }
+
+/* ── Admin theme: light values for the shared tokens ──────────────────
+   The seven admin stylesheets each define the original palette in their
+   own :root. These are the ones they never had names for — the greys and
+   tints that were written out as literals in place — so they are declared
+   once here, at the values they already had. Light is unchanged by this;
+   what it buys is a single layer for the dark palette below to move. */
+:root{
+  --line:#e2e8f0;
+  --grey:#444441;        --grey-bg:#f1efe8;
+  --muted-2:#94a3b8;     --text-2:#475569;      --ink-strong:#0f172a;
+  --accent-bg:#eff6ff;   --accent-line:#bfdbfe; --accent-bg-soft:#fbfdff;
+  --danger-bg:#fef2f2;   --danger-bg-2:#fee2e2; --danger-line:#fecaca; --danger-ink:#991b1b;
+  --red-line:#f5d0d0;
+  --slate-bg:#f1f5f9;    --slate-bg-soft:#f8fafc; --slate-line:#cbd5e1;
+  --success-bg:#f0fdf4;  --success-ink:#166534;
+}
+
+/* ── Dark ──
+   Scoped to .admin-area, which is only on <html> while an admin page is
+   open. The public pages carry their own colours and never set a text
+   colour on body, so letting color-scheme:dark reach them turned their
+   labels white on a white ground.───────────────────────────────────────────────────────────
+   Three states, as the browser gives them: no attribute means follow the
+   system, and the two explicit values override it either way. The admin
+   pages set their own light palette on :root, so every selector here is
+   kept more specific than that; otherwise load order would decide.
+   color-scheme makes the native controls and scrollbars follow too. */
+html.admin-area[data-theme="dark"],
+html.admin-area[data-theme="system"].sys-dark{
+  color-scheme:dark;
+  --bg:#0e151d;          --surface:#161f29;
+  --text:#e6ecf3;        --muted:#94a3b4;       --muted-2:#7c8b9d;  --text-2:#b6c2cf;
+  --ink-strong:#f1f5f9;
+  --border:rgba(255,255,255,.10);               --line:#27333f;
+  --navy:#0a1420;        --navy-2:#132231;
+  --accent:#6ba3ff;      --accent-2:#4b8dfb;
+  --success:#4ade80;     --danger:#f87171;
+  /* Badge pairs invert: the tint becomes the dark ground, the ink the light mark. */
+  --blue:#8fc0f5;        --blue-bg:#15283c;
+  --green:#6fd9b8;       --green-bg:#10291f;
+  --amber:#e0ab5f;       --amber-bg:#2a2113;
+  --red:#f09a9a;         --red-bg:#2d1718;      --red-line:#5a2e2e;
+  --purple:#a9a2f0;      --purple-bg:#1e1b3a;
+  --grey:#c3c3bd;        --grey-bg:#26261f;
+  --accent-bg:#13263c;   --accent-line:#2f4f78; --accent-bg-soft:#141d27;
+  --danger-bg:#2a1414;   --danger-bg-2:#331818; --danger-line:#5c2b2b; --danger-ink:#f3a0a0;
+  --slate-bg:#1b242e;    --slate-bg-soft:#172029; --slate-line:#37434f;
+  --success-bg:#10291f;  --success-ink:#6ee7a8;
+}
+
+/* Images and the brand mark keep their own light ground rather than
+   glowing against the page. */
+html.admin-area[data-theme="dark"] .thumb img,
+html.admin-area[data-theme="system"].sys-dark .thumb img{background:#1b242e}
+
+/* ── Table density ────────────────────────────────────────────────────
+   Comfortable by default; compact trims the row padding and the line
+   height, which fits about half again as many rows on a screen. */
+html.dense-compact .tbl th{padding-top:5px;padding-bottom:5px}
+html.dense-compact .tbl td{padding-top:5px;padding-bottom:5px;line-height:1.3}
+html.dense-compact .tbl td .cell-tajuk,
+html.dense-compact .tbl td .term-ms{line-height:1.3}
+html.dense-compact .tbl td .cell-sumber,
+html.dense-compact .tbl td .term-en,
+html.dense-compact .tbl td .def-ms{font-size:11px;line-height:1.25}
+/* The cover thumbnail sets the floor for a publication row, so compact has
+   to shrink it or the trimmed padding buys almost nothing. */
+html.dense-compact .tbl .thumb-sm,
+html.dense-compact .tbl .thumb-placeholder{width:25px;height:32px}
+html.dense-compact .tbl .row-actions{gap:3px}
+html.dense-compact .tbl .row-actions .btn-icon,
+html.dense-compact .tbl .row-actions .btn-sm{padding-top:3px;padding-bottom:3px}
+html.dense-compact .badge{padding-top:1px;padding-bottom:1px;font-size:10.5px}
+
+/* ── The theme and density control ───────────────────────────────────── */
+.view-menu{position:relative}
+.view-pop{position:absolute;top:calc(100% + 7px);right:0;z-index:900;min-width:188px;padding:7px;border:1px solid var(--border);border-radius:11px;background:var(--surface);box-shadow:0 14px 34px rgba(8,20,35,.18);font-family:var(--font)}
+.view-pop-label{padding:6px 8px 3px;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.view-opt{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border:0;border-radius:7px;background:none;color:var(--text);font-family:inherit;font-size:13px;text-align:left;cursor:pointer}
+.view-opt:hover{background:var(--accent-bg)}
+.view-opt[aria-checked="true"]{color:var(--accent);font-weight:600}
+.view-opt .ti{font-size:15px;flex:none}
+.view-opt .tick{margin-left:auto;font-size:14px;opacity:0}
+.view-opt[aria-checked="true"] .tick{opacity:1}
+.view-pop hr{margin:6px 4px;border:0;border-top:1px solid var(--border)}
+
+/* The category tints come from the server config as inline styles, because
+   the dashboard chart draws them to a canvas and Chart.js cannot resolve a
+   CSS variable. Inline styles outrank every stylesheet, so these are the one
+   place !important is the honest tool: the tile takes a dark ground and the
+   mark is brightened, which keeps each category its own hue without the
+   config having to know a theme exists. */
+html.admin-area[data-theme="dark"] .metric-ic,
+html.admin-area[data-theme="dark"] .stat-chip-ic,
+html.admin-area[data-theme="dark"] .small-badge,
+html.admin-area[data-theme="system"].sys-dark .metric-ic,
+html.admin-area[data-theme="system"].sys-dark .stat-chip-ic,
+html.admin-area[data-theme="system"].sys-dark .small-badge{background:var(--slate-bg)!important}
+
+html.admin-area[data-theme="dark"] .metric-ic > i,
+html.admin-area[data-theme="dark"] .stat-chip-ic > i,
+html.admin-area[data-theme="dark"] .small-badge,
+html.admin-area[data-theme="dark"] .metric-num,
+html.admin-area[data-theme="dark"] .stat-chip-num,
+html.admin-area[data-theme="system"].sys-dark .metric-ic > i,
+html.admin-area[data-theme="system"].sys-dark .stat-chip-ic > i,
+html.admin-area[data-theme="system"].sys-dark .small-badge,
+html.admin-area[data-theme="system"].sys-dark .metric-num,
+html.admin-area[data-theme="system"].sys-dark .stat-chip-num{filter:brightness(1.65) saturate(1.1)}
