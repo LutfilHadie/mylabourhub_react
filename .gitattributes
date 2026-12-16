@@ -2,3 +2,8 @@
 # out with CRLF endings, and sh then fails on the shebang with a "bad
 # interpreter" error that reads as though the file were missing.
 .githooks/** text eol=lf
+
+# The guide ships as a PDF too. Git's own heuristic already spots a PDF as
+# binary, but saying so keeps a future one safe from the CRLF conversion
+# that Git for Windows applies to anything it reads as text.
+*.pdf binary
