@@ -15,7 +15,7 @@ mylabourhub-react/
 
 | For | Read |
 | --- | --- |
-| People using the site, and staff using the Data Analysis module | [USER_GUIDE.md](USER_GUIDE.md), or [the same guide as a PDF](MyLabourHub-user-guide.pdf) to print or send on |
+| People using the site, and staff using the Data Analysis module | [USER_GUIDE.md](USER_GUIDE.md) — or as a PDF to print and send on: [English](MyLabourHub-user-guide.pdf), [Bahasa Melayu](Panduan-Pengguna-MyLabourHub-BM.pdf) |
 | Deploying it | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Setting it up locally | the rest of this file |
 
